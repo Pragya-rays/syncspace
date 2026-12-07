@@ -1,11 +1,15 @@
 // Seed script: fills the database with demo data.
 // Run with: npm run db:seed (from the repo root). Safe to run again: it wipes first.
-import "dotenv/config";
-import { prisma } from "../src/lib/prisma.js";
+import { hashPassword } from "../src/lib/password.js";
+import { prisma } from "../src/lib/prisma.js"; // loads .env through src/config/env.ts
+
+// Every demo account uses this password (see the README).
+const DEMO_PASSWORD = "password123";
 
 async function main() {
   // 1. Wipe, children before parents. (Cascades would handle most of this,
   //    but explicit order makes the dependency graph obvious.)
+  await prisma.refreshToken.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.activity.deleteMany();
   await prisma.comment.deleteMany();
@@ -16,12 +20,14 @@ async function main() {
   await prisma.workspace.deleteMany();
   await prisma.user.deleteMany();
 
-  // 2. Users. passwordHash is a placeholder until bcrypt arrives on Day 2.
+  // 2. Users, with a real bcrypt hash so you can log in as them (Day 2).
+  //    Hash once and reuse it: bcrypt is slow on purpose.
+  const passwordHash = await hashPassword(DEMO_PASSWORD);
   const alice = await prisma.user.create({
-    data: { email: "alice@syncspace.dev", name: "Alice", passwordHash: "temp" },
+    data: { email: "alice@syncspace.dev", name: "Alice", passwordHash },
   });
   const bob = await prisma.user.create({
-    data: { email: "bob@syncspace.dev", name: "Bob", passwordHash: "temp" },
+    data: { email: "bob@syncspace.dev", name: "Bob", passwordHash },
   });
 
   // 3. Workspace + memberships + board + columns in ONE nested write.
@@ -74,6 +80,7 @@ async function main() {
   });
 
   console.log(`Seeded: 2 users, workspace "${workspace.name}", board "${board.name}", ${tasks.length} tasks`);
+  console.log(`Log in as alice@syncspace.dev or bob@syncspace.dev with password "${DEMO_PASSWORD}"`);
 }
 
 main()
