@@ -44,6 +44,7 @@ model User {
   activities    Activity[]
   notifications Notification[]
   refreshTokens RefreshToken[]
+  invitesSent   Invite[]
 }
 
 // One row per logged-in session (browser/device). Added on Day 2.
@@ -72,6 +73,7 @@ model Workspace {
   members    Membership[]
   boards     Board[]
   activities Activity[]
+  invites    Invite[]
 }
 
 // Join table for the User <-> Workspace many-to-many.
@@ -88,6 +90,27 @@ model Membership {
 
   @@unique([userId, workspaceId]) // can't join the same workspace twice
   @@index([workspaceId]) // fast "list members of workspace X"
+}
+
+// An invitation to join a workspace. Added on Day 3.
+// Like RefreshToken, we store only a HASH of the token: the real token exists
+// only in the invite link. The invite is tied to ONE email address, so a leaked
+// link is useless to anyone logged in with a different account.
+model Invite {
+  id         String    @id @default(cuid())
+  email      String // who may accept it (lowercased, like User.email)
+  role       Role      @default(MEMBER) // role they get on accepting
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  acceptedAt DateTime? // null = still pending
+  createdAt  DateTime  @default(now())
+
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedById String
+  invitedBy   User      @relation(fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, email]) // "pending invites of workspace X (for email Y)"
 }
 
 // ─── Kanban ──────────────────────────────────────────────
