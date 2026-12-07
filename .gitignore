@@ -1,0 +1,9 @@
+node_modules
+.env
+dist
+**/src/generated
+
+# AI assistant files (kept out of the repo)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
