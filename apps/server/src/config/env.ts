@@ -12,6 +12,8 @@ const envSchema = z.object({
   // Secret used to sign access tokens. Anyone who knows it can forge a login,
   // so it must be long, random, and never committed to Git.
   JWT_ACCESS_SECRET: z.string().min(32, "must be at least 32 characters"),
+  // Where the frontend runs. Used to build links that point at it (invite links).
+  WEB_URL: z.url().default("http://localhost:3000"),
 });
 
 const parsed = envSchema.safeParse(process.env);

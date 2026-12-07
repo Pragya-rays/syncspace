@@ -2,8 +2,8 @@ import { z } from "zod";
 
 // Normalize first (trim spaces, lowercase), THEN check the format.
 // "  Alice@Example.com " becomes "alice@example.com", so the same person can't
-// register twice with different capitalization.
-const email = z.string().trim().toLowerCase().pipe(z.email("Invalid email address"));
+// register twice with different capitalization. Exported: invites reuse it.
+export const email = z.string().trim().toLowerCase().pipe(z.email("Invalid email address"));
 
 // bcrypt only looks at the first 72 BYTES of a password and silently ignores the rest.
 // Emoji and accented letters take several bytes each, so we count bytes, not characters.

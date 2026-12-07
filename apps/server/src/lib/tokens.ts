@@ -30,8 +30,10 @@ export function verifyAccessToken(token: string): string {
   return payload.sub;
 }
 
-export function generateRefreshToken(): string {
-  // 32 random bytes = 256 bits: impossible to guess. base64url is cookie-safe.
+// Used for refresh tokens AND invite tokens: any secret that only needs to be
+// unguessable (not readable like a JWT).
+export function generateRandomToken(): string {
+  // 32 random bytes = 256 bits: impossible to guess. base64url is URL- and cookie-safe.
   return crypto.randomBytes(32).toString("base64url");
 }
 

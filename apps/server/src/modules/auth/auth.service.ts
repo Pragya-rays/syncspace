@@ -6,14 +6,15 @@ import { prisma } from "../../lib/prisma.js";
 import { DUMMY_HASH, hashPassword, verifyPassword } from "../../lib/password.js";
 import {
   REFRESH_TOKEN_TTL_MS,
-  generateRefreshToken,
+  generateRandomToken,
   hashToken,
   signAccessToken,
 } from "../../lib/tokens.js";
 import type { LoginInput, RegisterInput } from "./auth.schemas.js";
 
 // The user fields that are safe to send to the browser. passwordHash is NOT here.
-const publicUserSelect = {
+// Exported: any module that returns users (e.g. workspace members) uses it too.
+export const publicUserSelect = {
   id: true,
   email: true,
   name: true,
@@ -27,7 +28,7 @@ export type Session = { accessToken: string; refreshToken: string };
 
 /** Starts a new session: saves a refresh token (hashed) and signs an access token. */
 async function createSession(userId: string): Promise<Session> {
-  const refreshToken = generateRefreshToken();
+  const refreshToken = generateRandomToken();
   await prisma.refreshToken.create({
     data: {
       userId,

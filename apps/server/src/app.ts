@@ -1,11 +1,13 @@
 // Builds the Express app (middleware + routes) WITHOUT starting it.
-// index.ts starts it; on Day 3 the tests import this same app and send it
-// fake requests, without opening a real port.
+// index.ts starts it; the tests (tests/*.test.ts) import this same app and send
+// it fake requests with supertest, without opening a real port.
 import cookieParser from "cookie-parser";
 import express from "express";
 import { prisma } from "./lib/prisma.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { invitesRouter } from "./modules/invites/invites.routes.js";
+import { workspacesRouter } from "./modules/workspaces/workspaces.routes.js";
 
 export const app = express();
 
@@ -29,6 +31,8 @@ app.get("/health", async (_req, res) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/workspaces", workspacesRouter); // + nested /:workspaceId/invites and /boards
+app.use("/api/invites", invitesRouter);
 
 // No route matched: answer in JSON (Express's default is an HTML page).
 app.use((_req, res) => {
