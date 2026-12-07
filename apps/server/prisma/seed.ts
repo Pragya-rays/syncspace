@@ -10,6 +10,7 @@ async function main() {
   // 1. Wipe, children before parents. (Cascades would handle most of this,
   //    but explicit order makes the dependency graph obvious.)
   await prisma.refreshToken.deleteMany();
+  await prisma.invite.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.activity.deleteMany();
   await prisma.comment.deleteMany();
@@ -29,6 +30,10 @@ async function main() {
   const bob = await prisma.user.create({
     data: { email: "bob@syncspace.dev", name: "Bob", passwordHash },
   });
+  // A read-only user, to see RBAC in action (Day 3).
+  const carol = await prisma.user.create({
+    data: { email: "carol@syncspace.dev", name: "Carol", passwordHash },
+  });
 
   // 3. Workspace + memberships + board + columns in ONE nested write.
   const workspace = await prisma.workspace.create({
@@ -39,6 +44,7 @@ async function main() {
         create: [
           { userId: alice.id, role: "OWNER" },
           { userId: bob.id, role: "MEMBER" },
+          { userId: carol.id, role: "VIEWER" },
         ],
       },
       boards: {
@@ -79,8 +85,10 @@ async function main() {
     data: { body: "Use the new brand colors please!", taskId: designTask.id, authorId: alice.id },
   });
 
-  console.log(`Seeded: 2 users, workspace "${workspace.name}", board "${board.name}", ${tasks.length} tasks`);
-  console.log(`Log in as alice@syncspace.dev or bob@syncspace.dev with password "${DEMO_PASSWORD}"`);
+  console.log(`Seeded: 3 users, workspace "${workspace.name}", board "${board.name}", ${tasks.length} tasks`);
+  console.log(
+    `Log in as alice@ (OWNER), bob@ (MEMBER) or carol@syncspace.dev (VIEWER) with password "${DEMO_PASSWORD}"`,
+  );
 }
 
 main()
