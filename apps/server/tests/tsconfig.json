@@ -1,0 +1,10 @@
+{
+  // The main tsconfig only covers src/ (it's what gets built into dist/).
+  // This one lets `npm run typecheck` also check the tests, without building them.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": ["../src", ".", "../vitest.config.ts"]
+}
