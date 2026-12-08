@@ -13,6 +13,7 @@ import type {
   CreateWorkspaceInput,
   UpdateWorkspaceInput,
 } from "./workspaces.schemas.js";
+import { type TemplateKey, WORKSPACE_TEMPLATES } from "./workspaces.templates.js";
 
 export const workspaceSelect = {
   id: true,
@@ -54,10 +55,34 @@ export async function createWorkspace(userId: string, input: CreateWorkspaceInpu
       name: input.name,
       slug: makeSlug(input.name),
       members: { create: { userId, role: "OWNER" } },
+      // With a template, the first board (columns and starter cards) is created
+      // in the SAME transaction: you never get half a template.
+      boards: input.template ? { create: templateBoard(input.template, userId) } : undefined,
     },
     select: workspaceSelect,
   });
   return { ...workspace, role: "OWNER" as Role };
+}
+
+/** The nested-create data for a template's board. Positions leave gaps of 1000 (DAY1.md). */
+function templateBoard(key: TemplateKey, userId: string) {
+  const template = WORKSPACE_TEMPLATES[key];
+  return {
+    name: template.board,
+    columns: {
+      create: template.columns.map((column, i) => ({
+        name: column.name,
+        position: (i + 1) * 1000,
+        tasks: {
+          create: column.tasks.map((title, j) => ({
+            title,
+            position: (j + 1) * 1000,
+            createdBy: { connect: { id: userId } },
+          })),
+        },
+      })),
+    },
+  };
 }
 
 /** Only the workspaces this user is a member of: the heart of multi-tenancy. */

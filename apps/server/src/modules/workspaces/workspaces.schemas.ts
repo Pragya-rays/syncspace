@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { templateKeys } from "./workspaces.templates.js";
 
 const workspaceName = z
   .string()
@@ -6,7 +7,11 @@ const workspaceName = z
   .min(1, "Name is required")
   .max(50, "Name is too long");
 
-export const createWorkspaceSchema = z.object({ name: workspaceName });
+export const createWorkspaceSchema = z.object({
+  name: workspaceName,
+  // Optional: start with a ready-made first board (see workspaces.templates.ts).
+  template: z.enum(templateKeys).optional(),
+});
 export const updateWorkspaceSchema = z.object({ name: workspaceName });
 
 // Roles you can GIVE someone. OWNER is left out on purpose: a workspace has

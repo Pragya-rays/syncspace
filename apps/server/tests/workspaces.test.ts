@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { prisma } from "../src/lib/prisma.js";
 import { addMember, createWorkspace, signUp } from "./helpers.js";
 
 describe("workspaces", () => {
@@ -12,6 +13,35 @@ describe("workspaces", () => {
 
     expect(res.body.workspace).toMatchObject({ name: "Acme Team!", role: "OWNER" });
     expect(res.body.workspace.slug).toMatch(/^acme-team-[0-9a-f]{6}$/);
+  });
+
+  it("starts with a ready-made board when created from a template", async () => {
+    const alice = await signUp("Alice");
+
+    const res = await alice.agent
+      .post("/api/workspaces")
+      .send({ name: "Launch crew", template: "product-sprint" })
+      .expect(201);
+
+    const boards = await alice.agent.get(`/api/workspaces/${res.body.workspace.id}/boards`).expect(200);
+    expect(boards.body.boards.map((b: { name: string }) => b.name)).toEqual(["Sprint board"]);
+
+    const columns = await prisma.column.findMany({
+      where: { boardId: boards.body.boards[0].id },
+      orderBy: { position: "asc" },
+      include: { _count: { select: { tasks: true } } },
+    });
+    expect(columns.map((c) => c.name)).toEqual(["Backlog", "This sprint", "In review", "Shipped"]);
+    expect(columns[0]._count.tasks).toBe(2);
+  });
+
+  it("starts empty without a template, and rejects unknown templates", async () => {
+    const alice = await signUp("Alice");
+    const workspaceId = await createWorkspace(alice);
+    const boards = await alice.agent.get(`/api/workspaces/${workspaceId}/boards`).expect(200);
+    expect(boards.body.boards).toEqual([]);
+
+    await alice.agent.post("/api/workspaces").send({ name: "X", template: "nope" }).expect(400);
   });
 
   it("lists only the workspaces the user belongs to", async () => {
