@@ -7,9 +7,15 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
+  // Turns relative URLs (og:image, canonical links) into absolute ones.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   // Pages set their own title; it becomes "Members · SyncSpace".
   title: { default: "SyncSpace", template: "%s · SyncSpace" },
   description: "Shared workspaces and Kanban boards that stay in sync for the whole team.",
+  // How links look when shared in chat apps and social media. The picture comes
+  // from opengraph-image.tsx next to this file.
+  openGraph: { type: "website", siteName: "SyncSpace" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

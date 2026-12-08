@@ -8,7 +8,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <main id="main" className="flex min-h-dvh items-center justify-center px-4 py-12">
       <div className="flex w-full max-w-sm flex-col items-center gap-8">
-        <Logo />
+        {/* The logo leads back to the home page: every page needs a way back. */}
+        <Logo href="/" />
         <div className="w-full rounded-2xl border border-border bg-surface p-6">{children}</div>
       </div>
     </main>
