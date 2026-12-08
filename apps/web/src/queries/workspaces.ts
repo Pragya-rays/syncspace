@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { api } from "@/lib/api-client";
+import type { TemplateKey } from "@/lib/templates";
 import type { WorkspaceDetail, WorkspaceSummary } from "@/lib/types";
 import { queryKeys } from "./keys";
 
@@ -35,7 +36,8 @@ export function useCurrentWorkspace() {
 export function useCreateWorkspace() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { name: string }) =>
+    // template (optional): start with a ready-made first board, see lib/templates.ts.
+    mutationFn: async (input: { name: string; template?: TemplateKey }) =>
       (await api.post<{ workspace: WorkspaceSummary }>("/workspaces", input)).data.workspace,
     // exact: true → refetch the LIST only, not every workspace nested under it.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.workspaces, exact: true }),

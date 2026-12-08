@@ -2,18 +2,27 @@
 
 import { ArrowRightIcon, PlusIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { RoleBadge } from "@/components/ui/identity";
 import { formatDate } from "@/lib/format";
+import type { TemplateKey } from "@/lib/templates";
 import { useWorkspaces } from "@/queries/workspaces";
 import { CreateWorkspaceDialog } from "../_components/create-workspace-dialog";
 
-export function WorkspaceList() {
+export function WorkspaceList({ initialTemplate }: { initialTemplate?: TemplateKey }) {
   const { data: workspaces, isPending, isError, refetch } = useWorkspaces();
-  const [createOpen, setCreateOpen] = useState(false);
+  // Arriving with ?template=... opens the dialog straight away.
+  const [createOpen, setCreateOpen] = useState(initialTemplate !== undefined);
   const openCreate = () => setCreateOpen(true);
+
+  // Drop ?template= from the address bar once it has done its job, so a refresh
+  // doesn't reopen the dialog. history.replaceState (not router.replace) changes
+  // only the URL: no re-render, and it can't race the redirect after "Create".
+  useEffect(() => {
+    if (initialTemplate) window.history.replaceState(null, "", "/workspaces");
+  }, [initialTemplate]);
 
   return (
     <>
@@ -88,7 +97,7 @@ export function WorkspaceList() {
         </ul>
       )}
 
-      <CreateWorkspaceDialog open={createOpen} onClose={() => setCreateOpen(false)} />
+      <CreateWorkspaceDialog open={createOpen} onClose={() => setCreateOpen(false)} initialTemplate={initialTemplate} />
     </>
   );
 }
