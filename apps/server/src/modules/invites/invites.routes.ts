@@ -38,6 +38,12 @@ workspaceInvitesRouter.delete("/:inviteId", requirePermission("member:invite"), 
 // member yet, so requirePermission would (correctly) reject them.
 export const invitesRouter = Router();
 
+// Public on purpose: the invite page calls it before the person logs in.
+invitesRouter.get("/:token", async (req, res) => {
+  const invite = await invitesService.previewInvite(routeParam(req, "token"));
+  res.json({ invite });
+});
+
 invitesRouter.post("/:token/accept", requireAuth, async (req, res) => {
   const workspace = await invitesService.acceptInvite(req.userId!, routeParam(req, "token"));
   res.json({ workspace });

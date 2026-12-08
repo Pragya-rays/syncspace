@@ -1,4 +1,6 @@
+import request from "supertest";
 import { describe, expect, it } from "vitest";
+import { app } from "../src/app.js";
 import { addMember, createWorkspace, signUp, tokenFromInviteUrl } from "./helpers.js";
 
 describe("invites", () => {
@@ -20,6 +22,32 @@ describe("invites", () => {
 
     const members = await alice.agent.get(`/api/workspaces/${workspaceId}/members`).expect(200);
     expect(members.body.members.map((m: { role: string }) => m.role)).toEqual(["OWNER", "VIEWER"]);
+  });
+
+  it("can be previewed without logging in", async () => {
+    const alice = await signUp("Alice");
+    const bob = await signUp("Bob");
+    const workspaceId = await createWorkspace(alice, "Acme");
+    const invite = await alice.agent
+      .post(`/api/workspaces/${workspaceId}/invites`)
+      .send({ email: bob.user.email, role: "VIEWER" })
+      .expect(201);
+    const token = tokenFromInviteUrl(invite.body.inviteUrl);
+
+    const preview = await request(app).get(`/api/invites/${token}`).expect(200);
+    expect(preview.body.invite).toMatchObject({
+      email: "bob@test.dev",
+      role: "VIEWER",
+      status: "pending",
+      workspace: { name: "Acme" },
+      invitedBy: { name: "Alice" },
+    });
+
+    await bob.agent.post(`/api/invites/${token}/accept`).expect(200);
+    const after = await request(app).get(`/api/invites/${token}`).expect(200);
+    expect(after.body.invite.status).toBe("accepted");
+
+    await request(app).get("/api/invites/not-a-real-token").expect(404);
   });
 
   it("can't be accepted by someone logged in with a different email", async () => {

@@ -94,6 +94,44 @@ export async function revokeInvite(workspaceId: string, inviteId: string) {
   }
 }
 
+/**
+ * What the invite page shows BEFORE login: "Alice invited you to Acme Team as a
+ * MEMBER". Public, because the person may not have an account yet. Only someone
+ * holding the link (a 256-bit secret) can call it, and it reveals nothing beyond
+ * what the invite email itself would say.
+ */
+export async function previewInvite(token: string) {
+  const invite = await prisma.invite.findUnique({
+    where: { tokenHash: hashToken(token) },
+    select: {
+      email: true,
+      role: true,
+      expiresAt: true,
+      acceptedAt: true,
+      workspace: { select: { name: true } },
+      invitedBy: { select: { name: true } },
+    },
+  });
+  if (!invite) {
+    throw new HttpError(404, "Invite not found");
+  }
+
+  const status = invite.acceptedAt
+    ? "accepted"
+    : invite.expiresAt < new Date()
+      ? "expired"
+      : "pending";
+
+  return {
+    email: invite.email,
+    role: invite.role,
+    expiresAt: invite.expiresAt,
+    status,
+    workspace: invite.workspace,
+    invitedBy: invite.invitedBy,
+  };
+}
+
 export async function acceptInvite(userId: string, token: string) {
   const invite = await prisma.invite.findUnique({
     where: { tokenHash: hashToken(token) },
