@@ -1,0 +1,151 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+/* ─── Design tokens ────────────────────────────────────────────
+   Tailwind v4 turns every variable in @theme into utilities:
+   --color-surface → bg-surface, text-surface, border-surface...
+   Colors are named by ROLE (surface, fg, action), never by hue,
+   so a rebrand or dark mode (Day 9) only changes this block. */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* Surfaces: flat colors only, no gradients. */
+  --color-canvas: #f6f6f4; /* page background */
+  --color-surface: #ffffff; /* cards, panels, inputs */
+  --color-surface-hover: #f0f0ed;
+  --color-surface-selected: #e7e7e3;
+
+  --color-border: #e1e1dc;
+  --color-border-strong: #c9c9c3;
+
+  /* Text ("fg" = foreground). fg-subtle is 6:1 on white, fine for body text. */
+  --color-fg: #18181b;
+  --color-fg-subtle: #5c5c62;
+  --color-fg-faint: #8a8a90; /* only for large or decorative text */
+
+  /* One accent, under 80% saturation. */
+  --color-action: #2e54c2;
+  --color-action-hover: #2646a6;
+  --color-action-fg: #ffffff;
+  --color-action-subtle: #e8edfa;
+
+  --color-error: #b42318;
+  --color-error-hover: #912018;
+  --color-error-subtle: #fdecea;
+  --color-success: #17803d;
+  --color-success-subtle: #e6f4ea;
+  --color-warning: #8a5a00;
+  --color-warning-subtle: #fdf3dc;
+
+  /* Motion: everything decelerates into place on this curve. */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-timing-function: var(--ease-soft);
+  --default-transition-duration: 300ms;
+}
+
+/* ─── Text styles ──────────────────────────────────────────────
+   Every piece of text uses one of these named styles instead of a
+   loose size + weight. Sizes come from Tailwind's type scale. */
+@utility heading-1 { font-size: var(--text-6xl); line-height: var(--text-6xl--line-height); font-weight: 600; text-wrap: balance; }
+@utility heading-2 { font-size: var(--text-5xl); line-height: var(--text-5xl--line-height); font-weight: 600; text-wrap: balance; }
+@utility heading-3 { font-size: var(--text-4xl); line-height: var(--text-4xl--line-height); font-weight: 600; text-wrap: balance; }
+@utility heading-4 { font-size: var(--text-3xl); line-height: var(--text-3xl--line-height); font-weight: 600; text-wrap: balance; }
+@utility heading-5 { font-size: var(--text-2xl); line-height: var(--text-2xl--line-height); font-weight: 600; text-wrap: balance; }
+@utility heading-6 { font-size: var(--text-xl); line-height: var(--text-xl--line-height); font-weight: 600; text-wrap: balance; }
+
+@utility title-1 { font-size: var(--text-xl); line-height: var(--text-xl--line-height); font-weight: 500; }
+@utility title-2 { font-size: var(--text-lg); line-height: var(--text-lg--line-height); font-weight: 500; }
+@utility title-3 { font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 500; }
+@utility title-4 { font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; }
+@utility title-5 { font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 500; }
+
+@utility body-1 { font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 600; text-wrap: pretty; }
+@utility body-2 { font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 500; text-wrap: pretty; }
+@utility body-3 { font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 400; text-wrap: pretty; }
+@utility body-4 { font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 600; text-wrap: pretty; }
+@utility body-5 { font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; text-wrap: pretty; }
+@utility body-6 { font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 400; text-wrap: pretty; }
+
+@utility button-md { font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 600; }
+@utility button-sm { font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 600; }
+
+@utility caption-1 { font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; }
+@utility caption-2 { font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 400; }
+@utility caption-3 { font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 600; }
+@utility caption-4 { font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 500; }
+@utility caption-5 { font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 400; }
+
+/* ─── Base styles ─── */
+@layer base {
+  html {
+    color-scheme: light; /* native scrollbars and form controls match the theme */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Removes the 300 ms double-tap-to-zoom delay on touch screens. */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+
+  /* One visible focus ring for keyboard users everywhere (mouse clicks don't show it). */
+  :focus-visible {
+    outline: 2px solid var(--color-action);
+    outline-offset: 2px;
+  }
+
+  /* Native <select> needs explicit colors or Windows may draw it in system colors. */
+  select {
+    background-color: var(--color-surface);
+    color: var(--color-fg);
+  }
+}
+
+/* ─── Dialogs (native <dialog>, see components/ui/modal.tsx) ─── */
+dialog::backdrop {
+  background-color: rgb(24 24 27 / 0.4);
+}
+
+dialog[open] {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 300ms var(--ease-soft),
+    transform 500ms var(--ease-soft);
+}
+
+/* @starting-style = the state an element animates FROM when it first appears. */
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ─── Reduced motion: no movement, no smooth scrolling ─── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  dialog[open] {
+    transform: none;
+  }
+}

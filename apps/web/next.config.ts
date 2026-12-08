@@ -1,0 +1,34 @@
+import type { NextConfig } from "next";
+
+// Where the Express API runs. Only the Next.js SERVER talks to it directly.
+const apiUrl = process.env.API_URL ?? "http://localhost:4000";
+
+const nextConfig: NextConfig = {
+  // Don't send the "X-Powered-By: Next.js" header (same idea as the API).
+  poweredByHeader: false,
+
+  // Hide the floating "N" dev badge: it covers the sidebar's user menu. Build and
+  // runtime errors still appear as a full-screen overlay in development.
+  devIndicators: false,
+
+  // Next.js 16 writes an AGENTS.md (notes for AI coding tools) on every `next dev`.
+  // This repo doesn't keep agent instruction files, so turn that off
+  // (agentRules here, agentUpgrade under experimental).
+  agentRules: false,
+
+  // The browser only ever talks to THIS app (localhost:3000). Requests to /api/*
+  // are forwarded by Next.js to Express. To the browser, the API and the pages
+  // are the same site, so auth cookies just work: no CORS, no third-party cookies.
+  async rewrites() {
+    return [{ source: "/api/:path*", destination: `${apiUrl}/api/:path*` }];
+  },
+
+  experimental: {
+    // Phosphor exports ~9,000 icons from one file. This makes Next.js bundle
+    // only the icons we actually import.
+    optimizePackageImports: ["@phosphor-icons/react"],
+    agentUpgrade: false,
+  },
+};
+
+export default nextConfig;
