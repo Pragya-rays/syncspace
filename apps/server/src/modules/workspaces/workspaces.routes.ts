@@ -3,6 +3,7 @@
 // workspace also say which permission they need: requirePermission("...")
 // checks the user's role in the workspace named by :workspaceId.
 import { Router } from "express";
+import { permissionsFor } from "../../lib/permissions.js";
 import { routeParam } from "../../lib/route-param.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { requirePermission } from "../../middleware/require-permission.js";
@@ -41,8 +42,10 @@ workspacesRouter.get("/", async (req, res) => {
 // rather than req.params: it's the id that was actually checked.
 workspacesRouter.get("/:workspaceId", requirePermission("workspace:read"), async (req, res) => {
   const workspace = await workspacesService.getWorkspace(req.membership!.workspaceId);
-  // Include the caller's role: the frontend uses it to show or hide buttons (Day 4).
-  res.json({ workspace: { ...workspace, role: req.membership!.role } });
+  // Include the caller's role and permissions: the frontend uses them to show or
+  // hide buttons. The list comes from the same map requirePermission checks.
+  const { role } = req.membership!;
+  res.json({ workspace: { ...workspace, role, permissions: permissionsFor(role) } });
 });
 
 workspacesRouter.patch("/:workspaceId", requirePermission("workspace:update"), async (req, res) => {

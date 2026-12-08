@@ -31,6 +31,15 @@ export function can(role: Role, permission: Permission): boolean {
   return allowed.includes(role);
 }
 
+/**
+ * Every permission this role has. Sent to the frontend with the workspace, so the
+ * UI can hide buttons without keeping its own copy of the rules. (The server still
+ * checks every request: hiding a button is UX, not security.)
+ */
+export function permissionsFor(role: Role): Permission[] {
+  return (Object.keys(PERMISSIONS) as Permission[]).filter((p) => can(role, p));
+}
+
 // Roles also form a ladder. Used for rules a yes/no permission can't express,
 // like "an admin can remove a member, but not another admin or the owner".
 const RANK: Record<Role, number> = { OWNER: 4, ADMIN: 3, MEMBER: 2, VIEWER: 1 };

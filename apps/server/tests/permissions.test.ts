@@ -1,6 +1,6 @@
 // Unit tests: plain functions, no HTTP and no database.
 import { describe, expect, it } from "vitest";
-import { can, outranks } from "../src/lib/permissions.js";
+import { can, outranks, permissionsFor } from "../src/lib/permissions.js";
 
 describe("can()", () => {
   it("lets every role read, but only OWNER delete a workspace", () => {
@@ -12,6 +12,14 @@ describe("can()", () => {
   it("lets members create boards but not viewers", () => {
     expect(can("MEMBER", "board:create")).toBe(true);
     expect(can("VIEWER", "board:create")).toBe(false);
+  });
+});
+
+describe("permissionsFor()", () => {
+  it("lists exactly what can() allows", () => {
+    expect(permissionsFor("VIEWER")).toEqual(["workspace:read", "member:read", "board:read"]);
+    expect(permissionsFor("OWNER")).toContain("workspace:delete");
+    expect(permissionsFor("ADMIN")).not.toContain("workspace:delete");
   });
 });
 

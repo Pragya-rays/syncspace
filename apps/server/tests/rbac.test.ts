@@ -24,6 +24,17 @@ beforeEach(async () => {
 const boardsUrl = () => `/api/workspaces/${workspaceId}/boards`;
 const memberUrl = (u: TestUser) => `/api/workspaces/${workspaceId}/members/${u.user.id}`;
 
+describe("workspace details", () => {
+  it("tell each member their role and permissions", async () => {
+    const res = await viewer.agent.get(`/api/workspaces/${workspaceId}`).expect(200);
+    expect(res.body.workspace.role).toBe("VIEWER");
+    expect(res.body.workspace.permissions).not.toContain("board:create");
+
+    const asMember = await member.agent.get(`/api/workspaces/${workspaceId}`).expect(200);
+    expect(asMember.body.workspace.permissions).toContain("board:create");
+  });
+});
+
 describe("boards", () => {
   it("a VIEWER cannot create a board → 403", async () => {
     await viewer.agent.post(boardsUrl()).send({ name: "Roadmap" }).expect(403);
