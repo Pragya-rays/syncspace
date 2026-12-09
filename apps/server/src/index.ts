@@ -1,16 +1,20 @@
-// Entry point: starts the HTTP server. The app itself is defined in app.ts.
-import { env } from "./config/env.js"; // first: loads and validates .env
-import { app } from "./app.js"; // NodeNext: relative imports end in .js
+import { env } from "./config/env.js"; // must load first
+import { createServer } from "node:http";
+import { app } from "./app.js";
 import { prisma } from "./lib/prisma.js";
+import { attachRealtime, closeRealtime } from "./realtime/realtime.js";
 
-const server = app.listen(env.PORT, () => {
-  console.log(`API on http://localhost:${env.PORT}`);
+// One HTTP server for both: Express answers requests, Socket.IO takes the WebSocket upgrades.
+const server = createServer(app);
+attachRealtime(server);
+
+server.listen(env.PORT, () => {
+  console.log(`API and live updates on http://localhost:${env.PORT}`);
 });
 
-// Graceful shutdown: stop accepting requests, then close DB connections.
 async function shutdown(signal: string) {
   console.log(`${signal} received, shutting down`);
-  server.close();
+  await closeRealtime(); // also closes the HTTP server
   await prisma.$disconnect();
   process.exit(0);
 }

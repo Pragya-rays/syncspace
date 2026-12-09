@@ -1,0 +1,34 @@
+// Every message the server and browser send each other, typed in one place.
+import type { Prisma } from "../generated/prisma/client.js";
+import type { columnSelect, taskSelect } from "../modules/boards/boards.selects.js";
+
+type Task = Prisma.TaskGetPayload<{ select: typeof taskSelect }>;
+type Column = Prisma.ColumnGetPayload<{ select: typeof columnSelect }>;
+
+// `renumbered`: the server respaced the other cards (or columns) too, so reload the board.
+export type BoardEvents = {
+  "task:created": { boardId: string; task: Task };
+  "task:updated": { boardId: string; task: Task };
+  "task:moved": { boardId: string; task: Task; renumbered: boolean };
+  "task:deleted": { boardId: string; taskId: string };
+  "column:created": { boardId: string; column: Column };
+  "column:updated": { boardId: string; column: Column };
+  "column:moved": { boardId: string; column: Column; renumbered: boolean };
+  "column:deleted": { boardId: string; columnId: string };
+};
+
+export type ServerToClientEvents = {
+  [E in keyof BoardEvents]: (payload: BoardEvents[E]) => void;
+} & {
+  // You were removed from this workspace.
+  "access:revoked": (payload: { workspaceId: string }) => void;
+};
+
+export type JoinResult = { ok: true } | { ok: false; error: string };
+
+export type ClientToServerEvents = {
+  "board:join": (boardId: string, ack: (result: JoinResult) => void) => void;
+  "board:leave": (boardId: string) => void;
+};
+
+export type SocketData = { userId: string };
