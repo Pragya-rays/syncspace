@@ -45,8 +45,7 @@ export function useAcceptInvite(token: string) {
   return useMutation({
     mutationFn: async () =>
       (await api.post<{ workspace: WorkspaceSummary }>(`/invites/${token}/accept`)).data.workspace,
-    // Refresh the sidebar list. (Not the preview: it would flip to "already used"
-    // for a split second before the page navigates away.)
+    // Not the preview: it would flash "already used" before the page navigates away.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.workspaces, exact: true }),
   });
 }

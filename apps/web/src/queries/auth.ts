@@ -2,19 +2,15 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
+import { disconnectLive } from "@/lib/live";
 import type { User } from "@/lib/types";
 import { queryKeys } from "./keys";
 
-/**
- * "Who is logged in?" Every protected page uses this. If the access token expired,
- * the API client refreshes it behind the scenes; if the whole session is over,
- * this query ends in a 401 error and the app shell redirects to /login.
- */
 export function useMe() {
   return useQuery({
     queryKey: queryKeys.me,
     queryFn: async () => (await api.get<{ user: User }>("/auth/me")).data.user,
-    staleTime: 5 * 60 * 1000, // who I am rarely changes: reuse the answer for 5 minutes
+    staleTime: 5 * 60 * 1000, // rarely changes
   });
 }
 
@@ -25,8 +21,7 @@ export function useLogin() {
   return useMutation({
     mutationFn: async (input: Credentials) =>
       (await api.post<{ user: User }>("/auth/login", input)).data.user,
-    // The response already says who we are: put it in the cache so the next page
-    // doesn't have to ask /me again.
+    // Seed the cache so the next page doesn't ask /me again.
     onSuccess: (user) => queryClient.setQueryData(queryKeys.me, user),
   });
 }
@@ -40,12 +35,32 @@ export function useRegister() {
   });
 }
 
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (input: { email: string }) => api.post("/auth/forgot-password", input),
+  });
+}
+
+export function useResetPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { token: string; password: string }) => api.post("/auth/reset-password", input),
+    // Every session was signed out, this one included.
+    onSuccess: () => {
+      disconnectLive();
+      queryClient.clear();
+    },
+  });
+}
+
 export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => api.post("/auth/logout"),
-    // Forget EVERYTHING cached: the next person on this computer must not see
-    // the previous user's workspaces for even a split second.
-    onSettled: () => queryClient.clear(),
+    // Clear everything so the next user never sees the previous user's data.
+    onSettled: () => {
+      disconnectLive();
+      queryClient.clear();
+    },
   });
 }

@@ -22,13 +22,12 @@ export function useWorkspace(workspaceId: string) {
   });
 }
 
-/** The workspace id from the URL /w/[workspaceId]/... */
 export function useWorkspaceId(): string {
   const params = useParams<{ workspaceId: string }>();
   return params.workspaceId;
 }
 
-/** The workspace of the current page. Every component can call this: one shared request. */
+/** Any component can call this; they all share one request. */
 export function useCurrentWorkspace() {
   return useWorkspace(useWorkspaceId());
 }
@@ -36,10 +35,10 @@ export function useCurrentWorkspace() {
 export function useCreateWorkspace() {
   const queryClient = useQueryClient();
   return useMutation({
-    // template (optional): start with a ready-made first board, see lib/templates.ts.
+    // template is optional, see lib/templates.ts.
     mutationFn: async (input: { name: string; template?: TemplateKey }) =>
       (await api.post<{ workspace: WorkspaceSummary }>("/workspaces", input)).data.workspace,
-    // exact: true → refetch the LIST only, not every workspace nested under it.
+    // Only the list, not every workspace nested under it.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.workspaces, exact: true }),
   });
 }
@@ -61,7 +60,6 @@ export function useDeleteWorkspace(workspaceId: string) {
   return useMutation({
     mutationFn: () => api.delete(`/workspaces/${workspaceId}`),
     onSuccess: () => {
-      // Drop everything cached about the deleted workspace, then refresh the list.
       queryClient.removeQueries({ queryKey: queryKeys.workspace(workspaceId) });
       return queryClient.invalidateQueries({ queryKey: queryKeys.workspaces, exact: true });
     },
