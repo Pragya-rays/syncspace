@@ -1,12 +1,9 @@
-// Mounted at /api/workspaces in app.ts.
-// Every route needs a logged-in user (requireAuth below). Routes about ONE
-// workspace also say which permission they need: requirePermission("...")
-// checks the user's role in the workspace named by :workspaceId.
 import { Router } from "express";
 import { permissionsFor } from "../../lib/permissions.js";
 import { routeParam } from "../../lib/route-param.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { requirePermission } from "../../middleware/require-permission.js";
+import { revokeWorkspaceAccess } from "../../realtime/realtime.js";
 import { boardsRouter } from "../boards/boards.routes.js";
 import { workspaceInvitesRouter } from "../invites/invites.routes.js";
 import {
@@ -18,32 +15,26 @@ import * as workspacesService from "./workspaces.service.js";
 
 export const workspacesRouter = Router();
 
-// router.use(middleware) runs it before EVERY route of this router,
-// including the nested invites and boards routers below.
+// Also covers the nested invites and boards routers.
 workspacesRouter.use(requireAuth);
 
 // ─── Workspaces ───
 
-// Any logged-in user can create a workspace; they become its OWNER.
 workspacesRouter.post("/", async (req, res) => {
   const input = createWorkspaceSchema.parse(req.body);
   const workspace = await workspacesService.createWorkspace(req.userId!, input);
   res.status(201).json({ workspace });
 });
 
-// No :workspaceId here, so no requirePermission: the query itself only
-// returns workspaces the user belongs to.
+// No requirePermission: the query only returns the user's own workspaces.
 workspacesRouter.get("/", async (req, res) => {
   const workspaces = await workspacesService.listMyWorkspaces(req.userId!);
   res.json({ workspaces });
 });
 
-// From here on, read the workspace id from req.membership (set by requirePermission)
-// rather than req.params: it's the id that was actually checked.
+// Use req.membership.workspaceId, not req.params: it's the id that was actually checked.
 workspacesRouter.get("/:workspaceId", requirePermission("workspace:read"), async (req, res) => {
   const workspace = await workspacesService.getWorkspace(req.membership!.workspaceId);
-  // Include the caller's role and permissions: the frontend uses them to show or
-  // hide buttons. The list comes from the same map requirePermission checks.
   const { role } = req.membership!;
   res.json({ workspace: { ...workspace, role, permissions: permissionsFor(role) } });
 });
@@ -89,16 +80,14 @@ workspacesRouter.delete(
   "/:workspaceId/members/:userId",
   requirePermission("member:remove"),
   async (req, res) => {
-    await workspacesService.removeMember(
-      req.membership!.role,
-      req.membership!.workspaceId,
-      routeParam(req, "userId"),
-    );
+    const userId = routeParam(req, "userId");
+    await workspacesService.removeMember(req.membership!.role, req.membership!.workspaceId, userId);
     res.status(204).end();
+    // The response is already sent, so log a failure here instead of throwing.
+    revokeWorkspaceAccess(req.membership!.workspaceId, userId).catch((err) => console.error("revoke failed", err));
   },
 );
 
 // ─── Nested routers ───
-// /api/workspaces/:workspaceId/invites/... and /api/workspaces/:workspaceId/boards/...
 workspacesRouter.use("/:workspaceId/invites", workspaceInvitesRouter);
 workspacesRouter.use("/:workspaceId/boards", boardsRouter);
