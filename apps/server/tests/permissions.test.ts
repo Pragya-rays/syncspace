@@ -1,4 +1,3 @@
-// Unit tests: plain functions, no HTTP and no database.
 import { describe, expect, it } from "vitest";
 import { can, outranks, permissionsFor } from "../src/lib/permissions.js";
 
@@ -12,6 +11,13 @@ describe("can()", () => {
   it("lets members create boards but not viewers", () => {
     expect(can("MEMBER", "board:create")).toBe(true);
     expect(can("VIEWER", "board:create")).toBe(false);
+  });
+
+  it("lets members work on cards, but only owners and admins change columns", () => {
+    expect(can("MEMBER", "task:update")).toBe(true);
+    expect(can("VIEWER", "task:update")).toBe(false);
+    expect(can("ADMIN", "column:manage")).toBe(true);
+    expect(can("MEMBER", "column:manage")).toBe(false);
   });
 });
 

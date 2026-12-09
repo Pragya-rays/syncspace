@@ -1,13 +1,8 @@
-// RBAC (role-based access control): who may do what inside a workspace.
-// This file is the ONE place that answers "can a VIEWER create a board?".
-// Routes never compare roles themselves; they ask for a permission by name:
-//   router.post("/", requirePermission("board:create"), handler)
+// Single source of truth for role permissions; routes ask by permission name, never by role.
 import type { Role } from "../generated/prisma/client.js";
 
 const EVERYONE: Role[] = ["OWNER", "ADMIN", "MEMBER", "VIEWER"];
 
-// Permission → roles that have it. Reading down the list gives you the whole
-// security policy of the app on one screen.
 export const PERMISSIONS = {
   "workspace:read": EVERYONE,
   "workspace:update": ["OWNER", "ADMIN"],
@@ -20,31 +15,30 @@ export const PERMISSIONS = {
 
   "board:read": EVERYONE,
   "board:create": ["OWNER", "ADMIN", "MEMBER"],
+
+  // Columns affect everyone's board, so only admins change them.
+  "column:manage": ["OWNER", "ADMIN"],
+  "task:create": ["OWNER", "ADMIN", "MEMBER"],
+  "task:update": ["OWNER", "ADMIN", "MEMBER"], // includes moving a card
+  "task:delete": ["OWNER", "ADMIN", "MEMBER"],
 } satisfies Record<string, Role[]>;
 
-// "workspace:read" | "workspace:update" | ... : a typo becomes a compile error.
 export type Permission = keyof typeof PERMISSIONS;
 
 export function can(role: Role, permission: Permission): boolean {
-  // Widen to Role[] so .includes() accepts any role (e.g. ["OWNER"] is typed as "OWNER"[]).
+  // Widen so .includes() accepts any Role.
   const allowed: Role[] = PERMISSIONS[permission];
   return allowed.includes(role);
 }
 
-/**
- * Every permission this role has. Sent to the frontend with the workspace, so the
- * UI can hide buttons without keeping its own copy of the rules. (The server still
- * checks every request: hiding a button is UX, not security.)
- */
+// Sent to the frontend so it can hide buttons; the server still checks every request.
 export function permissionsFor(role: Role): Permission[] {
   return (Object.keys(PERMISSIONS) as Permission[]).filter((p) => can(role, p));
 }
 
-// Roles also form a ladder. Used for rules a yes/no permission can't express,
-// like "an admin can remove a member, but not another admin or the owner".
+// For rules a yes/no permission can't express, like "admins can't remove other admins".
 const RANK: Record<Role, number> = { OWNER: 4, ADMIN: 3, MEMBER: 2, VIEWER: 1 };
 
-/** True if role `a` is strictly above role `b` (OWNER > ADMIN > MEMBER > VIEWER). */
 export function outranks(a: Role, b: Role): boolean {
   return RANK[a] > RANK[b];
 }
