@@ -1,25 +1,27 @@
-import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
+import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import type { Guide } from "@/lib/guides";
 
-export function GuideCard({ guide }: { guide: Guide }) {
+export function GuideList({ guides }: { guides: Guide[] }) {
   return (
-    <Link
-      href={`/guides/${guide.slug}`}
-      className="group flex h-full flex-col gap-4 rounded-2xl border border-border bg-canvas p-6 transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-border-strong active:scale-98"
-    >
-      <span className="flex size-10 items-center justify-center rounded-lg bg-action-subtle text-action">
-        <guide.icon size={20} aria-hidden />
-      </span>
-      <div className="flex flex-col gap-2">
-        <h3 className="title-3">{guide.title}</h3>
-        <p className="body-6 text-fg-subtle">{guide.summary}</p>
-      </div>
-      <span className="mt-auto inline-flex items-center gap-1 caption-4 text-fg-subtle">
-        {guide.minutes} min read
-        <ArrowRightIcon size={12} aria-hidden className="transition-transform duration-300 group-hover:translate-x-1" />
-      </span>
-    </Link>
+    <ul className="divide-y divide-border border-y border-border">
+      {guides.map((guide) => (
+        <li key={guide.slug}>
+          <Link href={`/guides/${guide.slug}`} className="group flex items-center justify-between gap-6 rounded-sm py-5">
+            <span className="flex flex-col gap-1">
+              <span className="font-display title-2 transition-colors duration-300 group-hover:text-action">
+                {guide.title}
+              </span>
+              <span className="body-6 text-fg-subtle">{guide.summary}</span>
+            </span>
+            <CaretRightIcon
+              size={16}
+              aria-hidden
+              className="shrink-0 text-fg-faint transition-[color,transform] duration-300 group-hover:translate-x-1 group-hover:text-action"
+            />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
-

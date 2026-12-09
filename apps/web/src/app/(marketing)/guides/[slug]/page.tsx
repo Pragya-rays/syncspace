@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react/ssr";
+import { CaretLeftIcon } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -35,7 +35,7 @@ export default async function GuidePage({ params }: Props) {
           href="/guides"
           className="inline-flex w-fit items-center gap-1 rounded-sm caption-1 text-fg-subtle transition-colors duration-300 hover:text-fg"
         >
-          <ArrowLeftIcon size={14} aria-hidden />
+          <CaretLeftIcon size={14} aria-hidden />
           All guides
         </Link>
         <div className="flex flex-col gap-3">
@@ -72,7 +72,7 @@ export default async function GuidePage({ params }: Props) {
                 <thead>
                   <tr>
                     {section.table.head.map((cell) => (
-                      <th key={cell} scope="col" className="px-4 py-3 caption-3 whitespace-nowrap text-fg-subtle uppercase">
+                      <th key={cell} scope="col" className="px-4 py-3 caption-3 whitespace-nowrap text-fg-subtle">
                         {cell}
                       </th>
                     ))}
@@ -106,18 +106,17 @@ export default async function GuidePage({ params }: Props) {
           <>
             <div className="flex flex-col gap-1">
               <p className="caption-4 text-fg-subtle">Next guide</p>
-              <p className="title-3">{nextGuide.title}</p>
+              <p className="font-display title-3">{nextGuide.title}</p>
             </div>
             <Link href={`/guides/${nextGuide.slug}`} className={buttonClasses("secondary", "md", "w-fit")}>
               Read next
-              <ArrowRightIcon size={16} aria-hidden />
             </Link>
           </>
         ) : (
           <>
             <div className="flex flex-col gap-1">
               <p className="caption-4 text-fg-subtle">Ready to try it?</p>
-              <p className="title-3">Start a workspace for your team</p>
+              <p className="font-display title-3">Start a workspace for your team</p>
             </div>
             <StartLink className={buttonClasses("primary", "md", "w-fit")}>Create a free workspace</StartLink>
           </>
@@ -127,7 +126,7 @@ export default async function GuidePage({ params }: Props) {
   );
 }
 
-/** "Yes"/"No" cells in the roles table get a color AND keep their word (not color alone). */
+/** Yes/No cells keep their word, not color alone. */
 function cellClass(cell: string) {
   const base = "px-4 py-3 body-6";
   if (cell === "Yes") return `${base} text-success`;

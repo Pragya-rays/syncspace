@@ -10,11 +10,7 @@ type Props = Omit<ComponentProps<typeof Link>, "href"> & {
   next?: string;
 };
 
-/**
- * A sign-up link that skips sign-up for people who are already logged in.
- * Logged out: /register?next=... (register sends them on to `next` afterwards).
- * Logged in: straight to `next`.
- */
+// Skips sign-up for people who are already logged in.
 export function StartLink({ next = DEFAULT_AFTER_LOGIN, ...props }: Props) {
   const { data: user } = useMe();
   const href = user
