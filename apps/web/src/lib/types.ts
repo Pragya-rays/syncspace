@@ -1,5 +1,4 @@
-// The shapes the API returns. They mirror the server's responses by hand for now;
-// Day 6 moves shared types into packages/shared so both sides use one definition.
+// Mirrors the server's responses by hand until shared types move to packages/shared.
 
 export type Role = "OWNER" | "ADMIN" | "MEMBER" | "VIEWER";
 export type AssignableRole = Exclude<Role, "OWNER">;
@@ -13,17 +12,21 @@ export type Permission =
   | "member:update-role"
   | "member:remove"
   | "board:read"
-  | "board:create";
+  | "board:create"
+  | "column:manage"
+  | "task:create"
+  | "task:update"
+  | "task:delete";
 
 export type User = {
   id: string;
   email: string;
   name: string;
   avatarUrl: string | null;
-  createdAt: string; // JSON has no Date type: dates arrive as ISO strings
+  createdAt: string;
 };
 
-/** A workspace as listed in the sidebar: includes MY role in it. */
+/** Includes my role in it. */
 export type WorkspaceSummary = {
   id: string;
   name: string;
@@ -32,7 +35,7 @@ export type WorkspaceSummary = {
   role: Role;
 };
 
-/** One workspace in detail: also includes what I'm allowed to do in it. */
+/** Also includes what I'm allowed to do in it. */
 export type WorkspaceDetail = WorkspaceSummary & {
   permissions: Permission[];
 };
@@ -65,4 +68,30 @@ export type Board = {
   id: string;
   name: string;
   createdAt: string;
+};
+
+export type Priority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+
+/** A card on a board ("task" in the API and the database). */
+export type Task = {
+  id: string;
+  title: string;
+  description: string | null;
+  priority: Priority;
+  dueDate: string | null; // midnight UTC of the due day, e.g. "2026-12-31T00:00:00.000Z"
+  position: number;
+  columnId: string;
+  assignee: { id: string; name: string; avatarUrl: string | null } | null;
+};
+
+export type Column = {
+  id: string;
+  name: string;
+  position: number;
+  tasks: Task[]; // already in board order
+};
+
+/** One board with everything on it: GET /api/workspaces/:id/boards/:boardId. */
+export type BoardDetail = Board & {
+  columns: Column[]; // already in board order
 };
