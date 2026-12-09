@@ -4,8 +4,7 @@ import { WorkspaceList } from "./workspace-list";
 
 export const metadata: Metadata = { title: "Workspaces" };
 
-// /workspaces?template=hiring-pipeline (from "Use this template" on the home page)
-// opens the "New workspace" dialog with that template already picked.
+// ?template=... opens the New workspace dialog with that template picked.
 export default async function WorkspacesPage({
   searchParams,
 }: {

@@ -1,6 +1,7 @@
 "use client";
 
-import { KanbanIcon, PlusIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, KanbanIcon, PlusIcon } from "@phosphor-icons/react";
+import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -19,8 +20,7 @@ export function BoardList() {
   const { data: boards, isPending, isError, refetch } = useBoards(workspaceId);
   const [createOpen, setCreateOpen] = useState(false);
 
-  // Viewers don't see the button at all. If they forced the request anyway,
-  // the server would answer 403: the UI is a convenience, not the security.
+  // Hidden for viewers; the server still enforces it with a 403.
   const canCreate = can(workspace, "board:create");
   const createButton = canCreate ? (
     <Button onClick={() => setCreateOpen(true)}>
@@ -39,13 +39,9 @@ export function BoardList() {
       </div>
 
       {isPending ? (
-        <div
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-          aria-busy="true"
-          aria-label="Loading boards"
-        >
-          <Skeleton className="h-28 rounded-2xl" />
-          <Skeleton className="h-28 rounded-2xl" />
+        <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading boards">
+          <Skeleton className="h-14 rounded-2xl" />
+          <Skeleton className="h-14 rounded-2xl" />
         </div>
       ) : isError ? (
         <ErrorState
@@ -65,19 +61,20 @@ export function BoardList() {
           action={createButton}
         />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
           {boards.map((board) => (
-            <li
-              key={board.id}
-              className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4"
-            >
-              <span className="flex size-10 items-center justify-center rounded-lg bg-action-subtle text-action">
-                <KanbanIcon size={20} aria-hidden />
-              </span>
-              <div className="flex flex-col gap-1">
-                <h3 className="truncate title-3">{board.name}</h3>
-                <p className="caption-5 text-fg-subtle">Created {formatDate(board.createdAt)}</p>
-              </div>
+            <li key={board.id}>
+              <Link href={`/w/${workspaceId}/b/${board.id}`} className="group flex items-center gap-4 rounded-2xl px-4 py-3 transition-colors duration-300 hover:bg-surface-hover">
+                <h3 className="min-w-0 flex-1 truncate font-display title-3">{board.name}</h3>
+                <span className="shrink-0 caption-5 text-fg-subtle max-sm:hidden">
+                  Created {formatDate(board.createdAt)}
+                </span>
+                <CaretRightIcon
+                  size={14}
+                  aria-hidden
+                  className="shrink-0 text-fg-subtle transition-transform duration-300 group-hover:translate-x-1"
+                />
+              </Link>
             </li>
           ))}
         </ul>

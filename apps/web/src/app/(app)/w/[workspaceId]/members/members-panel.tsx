@@ -30,7 +30,7 @@ export function MembersPanel() {
   );
 }
 
-// ─── Members ──────────────────────────────────────────────────────────
+// Members
 
 function MemberList({ workspace }: { workspace: WorkspaceDetail }) {
   const { data: members, isPending, isError, refetch } = useMembers(workspace.id);
@@ -165,7 +165,7 @@ function MemberRow({ member, workspace }: { member: Member; workspace: Workspace
   );
 }
 
-// ─── Inviting ─────────────────────────────────────────────────────────
+// Inviting
 
 function InviteDialog({
   workspace,
@@ -197,7 +197,7 @@ function InviteDialog({
   const formError =
     create.isError && getStatus(create.error) !== 400 ? getErrorMessage(create.error) : undefined;
 
-  // Step 2: the invite exists. There's no email sending yet, so we show the link to share.
+  // No email sending yet, so show the link to share.
   if (create.data) {
     return (
       <Modal
@@ -233,7 +233,7 @@ function InviteDialog({
           autoComplete="off"
           inputMode="email"
           spellCheck={false}
-          placeholder="sam@company.com"
+          placeholder="teammate@company.com"
           required
           error={fieldErrors.email}
         />

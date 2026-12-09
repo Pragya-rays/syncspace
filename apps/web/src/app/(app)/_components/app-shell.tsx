@@ -15,15 +15,8 @@ import { useLogout, useMe } from "@/queries/auth";
 import { useWorkspaces } from "@/queries/workspaces";
 import { CreateWorkspaceDialog } from "./create-workspace-dialog";
 
-/**
- * The frame around every logged-in page, and the guard in front of them.
- *
- * Why check login HERE (in the browser) and not in a Next.js proxy on the server?
- * The access cookie expires after 15 minutes and the refresh cookie is only sent to
- * /api/auth/*, so a server-side check on page load would wrongly bounce people whose
- * session is perfectly refreshable. useMe() goes through the API client, which
- * refreshes when needed, so it only fails when the session is truly over.
- */
+// Auth is checked here, not on the server: the refresh cookie is only sent to /api/auth/*,
+// so a server check would bounce sessions that could still be refreshed.
 export function AppShell({ children }: { children: ReactNode }) {
   const me = useMe();
   const router = useRouter();
@@ -57,12 +50,10 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
 
   return (
     <div className="min-h-dvh md:flex">
-      {/* Desktop: a fixed sidebar. */}
       <aside className="hidden w-72 shrink-0 bg-surface md:sticky md:top-0 md:flex md:h-dvh md:flex-col">
         <SidebarContent user={user} onNavigate={closeMenu} />
       </aside>
 
-      {/* Mobile: a top bar with a menu button... */}
       <header className="sticky top-0 z-20 flex items-center justify-between bg-surface/90 px-4 py-2 backdrop-blur md:hidden">
         <Logo />
         <IconButton
@@ -74,7 +65,6 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
           {menuOpen ? <XIcon size={24} aria-hidden /> : <ListIcon size={24} aria-hidden />}
         </IconButton>
       </header>
-      {/* ...that opens a full-height panel with the same content. */}
       {menuOpen ? (
         <div
           id="mobile-menu"
@@ -86,7 +76,8 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
       ) : null}
 
       <main id="main" className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-10">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">{children}</div>
+        {/* Boards (data-board) get the full width for their columns. */}
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 has-[[data-board]]:max-w-none">{children}</div>
       </main>
     </div>
   );
@@ -103,7 +94,7 @@ function SidebarContent({ user, onNavigate }: { user: User; onNavigate: () => vo
 
       <nav aria-label="Workspaces" className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-6">
         <div className="flex items-center justify-between px-2">
-          <h2 className="caption-3 text-fg-subtle uppercase">Workspaces</h2>
+          <h2 className="title-5 text-fg-subtle">Workspaces</h2>
           <IconButton label="New workspace" className="size-8" onClick={() => setCreateOpen(true)}>
             <PlusIcon size={16} aria-hidden />
           </IconButton>
@@ -192,7 +183,6 @@ function UserFooter({ user }: { user: User }) {
   );
 }
 
-/** The shape of the shell while we find out who the user is. */
 function ShellSkeleton() {
   return (
     <div className="min-h-dvh md:flex" aria-busy="true" aria-label="Loading">

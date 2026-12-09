@@ -8,12 +8,13 @@ import { ErrorState, Skeleton } from "@/components/ui/feedback";
 import { RoleBadge } from "@/components/ui/identity";
 import { cn } from "@/lib/cn";
 import { getStatus } from "@/lib/errors";
+import { useRemovedFromWorkspace } from "@/queries/live-board";
 import { useCurrentWorkspace, useWorkspaceId } from "@/queries/workspaces";
 
-/** The workspace header and tabs, shared by boards, members and settings. */
 export function WorkspaceFrame({ children }: { children: ReactNode }) {
   const workspaceId = useWorkspaceId();
   const { data: workspace, isPending, error, refetch } = useCurrentWorkspace();
+  useRemovedFromWorkspace(workspaceId, workspace?.name);
 
   if (isPending) {
     return (
@@ -26,8 +27,7 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
   }
 
   if (error) {
-    // The API answers 404 both for "doesn't exist" and "you're not a member"
-    // (DAY3.md 2.4), so we can't tell, and neither can an attacker.
+    // The API returns 404 for non-members too, so nobody can probe which ids exist.
     return getStatus(error) === 404 ? (
       <ErrorState
         title="Workspace not found"
@@ -71,7 +71,8 @@ function Tabs({ tabs }: { tabs: { href: string; label: string }[] }) {
       className="flex gap-1 overflow-x-auto rounded-xl bg-surface-selected p-1 self-start"
     >
       {tabs.map((tab) => {
-        const active = pathname === tab.href;
+        // "Boards" stays selected inside a board too (/w/:id/b/:boardId).
+        const active = pathname === tab.href || (tab.label === "Boards" && pathname.startsWith(`${tab.href}/b/`));
         return (
           <Link
             key={tab.href}

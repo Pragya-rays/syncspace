@@ -29,8 +29,7 @@ export function CreateWorkspaceDialog({ open, onClose, onCreated, initialTemplat
       title="New workspace"
       description="A shared space for one team. You can invite people right after."
     >
-      {/* Modal only renders its children while open, so the form (and its selected
-          template) starts fresh every time the dialog opens. */}
+      {/* Modal unmounts its children when closed, so the form starts fresh each time. */}
       <CreateWorkspaceForm onClose={onClose} onCreated={onCreated} initialTemplate={initialTemplate} />
     </Modal>
   );
@@ -39,12 +38,12 @@ export function CreateWorkspaceDialog({ open, onClose, onCreated, initialTemplat
 function CreateWorkspaceForm({ onClose, onCreated, initialTemplate }: Omit<Props, "open">) {
   const router = useRouter();
   const create = useCreateWorkspace();
-  // "blank" = no template. Controlled, because the caption below shows the columns.
+  // Controlled because the caption below shows the columns.
   const [template, setTemplate] = useState<TemplateKey | "blank">(initialTemplate ?? "blank");
   const selected = findTemplate(template);
 
   function handleClose() {
-    create.reset(); // forget the last error, so it isn't shown next time
+    create.reset(); // so the last error isn't shown next time
     onClose();
   }
 
@@ -90,7 +89,7 @@ function CreateWorkspaceForm({ onClose, onCreated, initialTemplate }: Omit<Props
         error={fieldErrors.name}
       />
 
-      {/* A real radio group: arrow keys move between options, screen readers say "3 of 7". */}
+      {/* A real radio group, so arrow keys and screen readers work. */}
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 title-4">Start from</legend>
         <div className="grid grid-cols-2 gap-2">
