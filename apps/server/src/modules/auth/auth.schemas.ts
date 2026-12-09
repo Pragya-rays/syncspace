@@ -1,12 +1,9 @@
 import { z } from "zod";
 
-// Normalize first (trim spaces, lowercase), THEN check the format.
-// "  Alice@Example.com " becomes "alice@example.com", so the same person can't
-// register twice with different capitalization. Exported: invites reuse it.
+// Normalize before validating so the same email can't register twice with different case.
 export const email = z.string().trim().toLowerCase().pipe(z.email("Invalid email address"));
 
-// bcrypt only looks at the first 72 BYTES of a password and silently ignores the rest.
-// Emoji and accented letters take several bytes each, so we count bytes, not characters.
+// bcrypt ignores everything past 72 bytes, so count bytes rather than characters.
 const password = z
   .string()
   .min(8, "Password must be at least 8 characters")
@@ -20,10 +17,16 @@ export const registerSchema = z.object({
 
 export const loginSchema = z.object({
   email,
-  // No length rules on login: just check the password matches.
   password: z.string().min(1, "Password is required"),
 });
 
-// TypeScript types generated FROM the schemas: one source of truth.
+export const forgotPasswordSchema = z.object({ email });
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, "Reset link is missing its token"),
+  password,
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

@@ -1,6 +1,3 @@
-// SyncSpace database schema.
-// Read DAY1.md (repo root) for why each model and rule exists.
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -37,24 +34,37 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  memberships   Membership[]
-  assignedTasks Task[]         @relation("TaskAssignee")
-  createdTasks  Task[]         @relation("TaskCreator")
-  comments      Comment[]
-  activities    Activity[]
-  notifications Notification[]
-  refreshTokens RefreshToken[]
-  invitesSent   Invite[]
+  memberships    Membership[]
+  assignedTasks  Task[]          @relation("TaskAssignee")
+  createdTasks   Task[]          @relation("TaskCreator")
+  comments       Comment[]
+  activities     Activity[]
+  notifications  Notification[]
+  refreshTokens  RefreshToken[]
+  passwordResets PasswordReset[]
+  invitesSent    Invite[]
 }
 
-// One row per logged-in session (browser/device). Added on Day 2.
-// We store a SHA-256 HASH of the token, never the token itself: if the database
-// leaks, the attacker gets hashes that can't be used as cookies.
+// One row per session. Only the token's hash is stored, so a DB leak yields no usable cookies.
 model RefreshToken {
   id        String    @id @default(cuid())
   tokenHash String    @unique
   expiresAt DateTime
   revokedAt DateTime? // set on logout or when the token is rotated; null = still valid
+  createdAt DateTime  @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// A "forgot password" link. Only the hash is stored, it works once and expires after an hour.
+model PasswordReset {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime? // null = not used yet
   createdAt DateTime  @default(now())
 
   userId String
@@ -76,8 +86,7 @@ model Workspace {
   invites    Invite[]
 }
 
-// Join table for the User <-> Workspace many-to-many.
-// The role lives HERE, because a user can be OWNER in one workspace and VIEWER in another.
+// Role lives here because it differs per workspace.
 model Membership {
   id       String   @id @default(cuid())
   role     Role     @default(MEMBER)
@@ -92,10 +101,7 @@ model Membership {
   @@index([workspaceId]) // fast "list members of workspace X"
 }
 
-// An invitation to join a workspace. Added on Day 3.
-// Like RefreshToken, we store only a HASH of the token: the real token exists
-// only in the invite link. The invite is tied to ONE email address, so a leaked
-// link is useless to anyone logged in with a different account.
+// Only the token hash is stored; tied to one email so a leaked link is useless to others.
 model Invite {
   id         String    @id @default(cuid())
   email      String // who may accept it (lowercased, like User.email)
@@ -133,7 +139,7 @@ model Board {
 model Column {
   id       String @id @default(cuid())
   name     String
-  position Float // fractional indexing: insert between 1000 and 2000 at 1500, no renumbering
+  position Float // fractional indexing, see lib/position.ts
 
   boardId String
   board   Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
@@ -182,7 +188,7 @@ model Comment {
   @@index([taskId, createdAt])
 }
 
-// ─── Activity log and notifications (filled by BullMQ workers on Day 8) ───
+// ─── Activity log and notifications ───
 
 model Activity {
   id        String   @id @default(cuid())

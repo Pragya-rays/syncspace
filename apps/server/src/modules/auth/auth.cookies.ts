@@ -6,20 +6,19 @@ export const ACCESS_COOKIE = "access_token";
 export const REFRESH_COOKIE = "refresh_token";
 
 const baseOptions: CookieOptions = {
-  httpOnly: true, // JavaScript in the page can't read it, so an XSS bug can't steal it
-  secure: isProduction, // HTTPS only in production (localhost uses plain HTTP)
-  sameSite: "lax", // not sent on requests started by other websites (CSRF protection)
+  httpOnly: true,
+  secure: isProduction, // localhost is plain HTTP
+  sameSite: "lax",
 };
 
-// The access token goes to every API route; the refresh token ONLY to /api/auth/*.
-// Less traffic carrying the powerful token = fewer places it can leak.
+// Scope the refresh token to /api/auth so it travels with as few requests as possible.
 const accessOptions: CookieOptions = { ...baseOptions, path: "/" };
 const refreshOptions: CookieOptions = { ...baseOptions, path: "/api/auth" };
 
 export function setAuthCookies(res: Response, accessToken: string, refreshToken: string) {
   res.cookie(ACCESS_COOKIE, accessToken, {
     ...accessOptions,
-    maxAge: ACCESS_TOKEN_TTL_SECONDS * 1000, // maxAge is in milliseconds
+    maxAge: ACCESS_TOKEN_TTL_SECONDS * 1000, // ms
   });
   res.cookie(REFRESH_COOKIE, refreshToken, {
     ...refreshOptions,
@@ -28,7 +27,7 @@ export function setAuthCookies(res: Response, accessToken: string, refreshToken:
 }
 
 export function clearAuthCookies(res: Response) {
-  // A cookie is only cleared if path (and other options) match how it was set.
+  // Options must match the ones used to set the cookie or it won't clear.
   res.clearCookie(ACCESS_COOKIE, accessOptions);
   res.clearCookie(REFRESH_COOKIE, refreshOptions);
 }
