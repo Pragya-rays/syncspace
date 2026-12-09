@@ -9,13 +9,11 @@ const workspaceName = z
 
 export const createWorkspaceSchema = z.object({
   name: workspaceName,
-  // Optional: start with a ready-made first board (see workspaces.templates.ts).
   template: z.enum(templateKeys).optional(),
 });
 export const updateWorkspaceSchema = z.object({ name: workspaceName });
 
-// Roles you can GIVE someone. OWNER is left out on purpose: a workspace has
-// exactly one owner (its creator), and nobody can be promoted or invited to it.
+// No OWNER: a workspace has exactly one, its creator.
 export const assignableRole = z.enum(["ADMIN", "MEMBER", "VIEWER"]);
 
 export const updateMemberRoleSchema = z.object({ role: assignableRole });

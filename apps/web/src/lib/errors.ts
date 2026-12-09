@@ -1,6 +1,6 @@
 import { isAxiosError } from "axios";
 
-// The API's error shape (DAY2.md 2.8): { error, issues?: [{ field, message }] }
+// The API's error shape: { error, issues?: [{ field, message }] }
 type ApiErrorBody = {
   error?: string;
   issues?: { field: string; message: string }[];

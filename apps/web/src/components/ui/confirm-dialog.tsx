@@ -17,7 +17,6 @@ type ConfirmDialogProps = {
   confirmDisabled?: boolean;
 };
 
-/** Every destructive action asks first: removing a member, revoking an invite, deleting a workspace. */
 export function ConfirmDialog({
   open,
   onClose,

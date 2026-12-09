@@ -1,9 +1,4 @@
-// Workspace templates: a new workspace can start with a ready-made first board,
-// its columns and a few starter cards, instead of being empty.
-//
-// The landing page and the "New workspace" dialog show the same templates
-// (apps/web/src/lib/templates.ts). Keep the keys and column names of both files
-// in sync: the web file only DISPLAYS a template, this file is what gets created.
+// Keep keys and column names in sync with apps/web/src/lib/templates.ts.
 
 type Template = {
   board: string;

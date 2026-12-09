@@ -12,18 +12,10 @@ type ModalProps = {
   children: ReactNode;
 };
 
-/**
- * Built on the browser's own <dialog> element. showModal() gives us for free:
- * - focus moves into the dialog and stays inside it (focus trap)
- * - Escape closes it
- * - the rest of the page becomes inert (can't be clicked or tabbed to)
- * - it renders on top of everything (the "top layer"), no z-index fights
- */
 export function Modal({ open, onClose, title, description, children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId(); // unique per dialog, even with several on one page
+  const titleId = useId();
 
-  // React state says open/closed; the <dialog> needs to be told imperatively.
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -34,14 +26,14 @@ export function Modal({ open, onClose, title, description, children }: ModalProp
   return (
     <dialog
       ref={ref}
-      // Escape or dialog.close() fire "close": keep React state in sync.
+      // Escape fires "close" too, so this keeps `open` in sync.
       onClose={onClose}
       // A click on the dim backdrop lands on the <dialog> element itself.
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
       aria-labelledby={titleId}
-      // Lenis (smooth scrolling) must not hijack scrolling inside the dialog.
+      // Keep Lenis from hijacking scroll inside the dialog.
       data-lenis-prevent
       className="m-auto w-[calc(100%-32px)] max-w-md overscroll-contain rounded-2xl bg-surface p-0 text-fg shadow-xl"
     >

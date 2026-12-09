@@ -17,13 +17,11 @@ const variants: Record<Variant, string> = {
   danger: "bg-error text-action-fg hover:bg-error-hover",
 };
 
-// Main buttons: 8px vertical, 12px horizontal padding (design rules, B2).
 const sizes: Record<Size, string> = {
   md: "button-md px-3 py-2",
   sm: "button-sm px-2 py-1",
 };
 
-/** Shared by <Button> and <ButtonLink> so both look exactly the same. */
 export function buttonClasses(variant: Variant = "primary", size: Size = "md", className?: string) {
   return cn(base, variants[variant], sizes[size], className);
 }
@@ -31,18 +29,18 @@ export function buttonClasses(variant: Variant = "primary", size: Size = "md", c
 type ButtonProps = ComponentProps<"button"> & { variant?: Variant; size?: Size };
 
 export function Button({ variant, size, className, type = "button", ...props }: ButtonProps) {
-  // type="button" by default: a plain <button> inside a <form> would SUBMIT it.
+  // A <button> inside a <form> submits it by default.
   return <button type={type} className={buttonClasses(variant, size, className)} {...props} />;
 }
 
 type ButtonLinkProps = ComponentProps<typeof Link> & { variant?: Variant; size?: Size };
 
-/** Looks like a button, but navigates: a real link (Ctrl+click, middle-click work). */
+/** A real link, so Ctrl+click and middle-click work. */
 export function ButtonLink({ variant, size, className, ...props }: ButtonLinkProps) {
   return <Link className={buttonClasses(variant, size, className)} {...props} />;
 }
 
-/** A square button with only an icon. `label` is required: screen readers read it. */
+/** `label` is required: it's what screen readers read. */
 export function IconButton({ label, className, ...props }: ComponentProps<"button"> & { label: string }) {
   return (
     <button

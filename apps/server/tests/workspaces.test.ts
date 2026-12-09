@@ -55,7 +55,6 @@ describe("workspaces", () => {
     expect(res.body.workspaces.map((w: { name: string }) => w.name)).toEqual(["Alice's"]);
   });
 
-  // Tenant isolation: knowing a workspace's id must not be enough to read it.
   it("hides a workspace from non-members with a 404", async () => {
     const alice = await signUp("Alice");
     const mallory = await signUp("Mallory");
@@ -64,7 +63,7 @@ describe("workspaces", () => {
     await mallory.agent.get(`/api/workspaces/${workspaceId}`).expect(404);
     await mallory.agent.get(`/api/workspaces/${workspaceId}/members`).expect(404);
     await mallory.agent.get(`/api/workspaces/${workspaceId}/boards`).expect(404);
-    // Same answer as for an id that doesn't exist at all:
+    // Same answer as a workspace that doesn't exist.
     await mallory.agent.get("/api/workspaces/does-not-exist").expect(404);
   });
 

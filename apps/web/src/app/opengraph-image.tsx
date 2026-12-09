@@ -1,5 +1,4 @@
-// The picture shown when a SyncSpace link is shared (Slack, WhatsApp, LinkedIn...).
-// Next.js renders this JSX to a PNG at build time and adds the og:image tags itself.
+// Link preview image, rendered to a PNG at build time.
 import { ImageResponse } from "next/og";
 
 export const alt = "SyncSpace: keep your whole team on the same board";

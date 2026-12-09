@@ -1,10 +1,5 @@
-// Workspace templates as the web app SHOWS them (landing page, guides, the
-// "New workspace" dialog). What actually gets created lives on the server in
-// apps/server/src/modules/workspaces/workspaces.templates.ts: keep the keys and
-// column names of both files in sync.
-//
-// Icons come from "@phosphor-icons/react/ssr": the SSR build has no React context,
-// so it works in server components AND client components.
+// Keep keys and column names in sync with apps/server/src/modules/workspaces/workspaces.templates.ts.
+// The /ssr icon build has no React context, so it works in server and client components.
 import type { Icon } from "@phosphor-icons/react";
 import {
   CalendarCheckIcon,

@@ -1,4 +1,3 @@
-// Day 2's manual curl checks, now automated.
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { app } from "../src/app.js";
@@ -51,7 +50,6 @@ describe("auth", () => {
   it("detects a reused refresh token and signs out every session", async () => {
     const alice = await signUp("Alice");
 
-    // Grab the refresh token the browser holds right now.
     const login = await alice.agent
       .post("/api/auth/login")
       .send({ email: "alice@test.dev", password: "password123" })
@@ -59,15 +57,15 @@ describe("auth", () => {
     const oldRefreshCookie = login
       .get("Set-Cookie")!
       .find((c) => c.startsWith("refresh_token="))!
-      .split(";")[0]!; // "refresh_token=abc..."
+      .split(";")[0]!;
 
-    // Normal refresh: the agent's token is rotated (old one is now revoked).
+    // Rotates the token, revoking the old one.
     await alice.agent.post("/api/auth/refresh").expect(204);
 
-    // An "attacker" replays the old token → reuse detected.
+    // Replaying the old token counts as reuse.
     await request(app).post("/api/auth/refresh").set("Cookie", oldRefreshCookie).expect(401);
 
-    // ...and Alice's current session was revoked too, so she must log in again.
+    // That also kills Alice's current session.
     await alice.agent.post("/api/auth/refresh").expect(401);
   });
 });

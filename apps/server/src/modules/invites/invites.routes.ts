@@ -6,10 +6,7 @@ import { createInviteSchema } from "./invites.schemas.js";
 import * as invitesService from "./invites.service.js";
 
 // ─── Managing a workspace's invites ───
-// Mounted INSIDE the workspaces router at /:workspaceId/invites, so the full
-// paths are /api/workspaces/:workspaceId/invites/...
-// mergeParams: true lets this router read :workspaceId, which is defined in
-// the PARENT router's path. Without it, req.params.workspaceId is undefined.
+// mergeParams so :workspaceId from the parent router is visible here.
 export const workspaceInvitesRouter = Router({ mergeParams: true });
 
 workspaceInvitesRouter.post("/", requirePermission("member:invite"), async (req, res) => {
@@ -34,11 +31,10 @@ workspaceInvitesRouter.delete("/:inviteId", requirePermission("member:invite"), 
 });
 
 // ─── Accepting an invite ───
-// Mounted at /api/invites. Not inside a workspace: the person accepting isn't a
-// member yet, so requirePermission would (correctly) reject them.
+// Outside the workspace router: the person accepting isn't a member yet.
 export const invitesRouter = Router();
 
-// Public on purpose: the invite page calls it before the person logs in.
+// Public on purpose: the invite page shows this before login.
 invitesRouter.get("/:token", async (req, res) => {
   const invite = await invitesService.previewInvite(routeParam(req, "token"));
   res.json({ invite });

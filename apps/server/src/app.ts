@@ -1,6 +1,4 @@
-// Builds the Express app (middleware + routes) WITHOUT starting it.
-// index.ts starts it; the tests (tests/*.test.ts) import this same app and send
-// it fake requests with supertest, without opening a real port.
+// No listen() here so tests can use the app with supertest; index.ts starts it.
 import cookieParser from "cookie-parser";
 import express from "express";
 import { prisma } from "./lib/prisma.js";
@@ -11,16 +9,15 @@ import { workspacesRouter } from "./modules/workspaces/workspaces.routes.js";
 
 export const app = express();
 
-app.disable("x-powered-by"); // don't advertise "Express" in every response header
+app.disable("x-powered-by");
 
-// ─── Middleware: runs on every request, in this order ───
-app.use(express.json({ limit: "100kb" })); // JSON body → req.body (rejects huge bodies)
-app.use(cookieParser()); // Cookie header → req.cookies
+// ─── Middleware ───
+app.use(express.json({ limit: "100kb" }));
+app.use(cookieParser());
 
 // ─── Routes ───
 
-// Health check: used by you, by Docker/Render later, and by uptime monitors.
-// It reports "ok" only if the API can actually reach the database.
+// Only "ok" if the database is reachable.
 app.get("/health", async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
@@ -31,13 +28,13 @@ app.get("/health", async (_req, res) => {
 });
 
 app.use("/api/auth", authRouter);
-app.use("/api/workspaces", workspacesRouter); // + nested /:workspaceId/invites and /boards
+app.use("/api/workspaces", workspacesRouter);
 app.use("/api/invites", invitesRouter);
 
-// No route matched: answer in JSON (Express's default is an HTML page).
+// JSON 404 instead of Express's default HTML page.
 app.use((_req, res) => {
   res.status(404).json({ error: "Not found" });
 });
 
-// Error handler goes LAST, after all routes.
+// Must be registered last.
 app.use(errorHandler);

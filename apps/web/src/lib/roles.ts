@@ -1,6 +1,4 @@
-// Role helpers for the UI. They only decide what to SHOW.
-// The server enforces the real rules on every request (DAY3.md 2.4), so if this
-// file were wrong, the worst case is a button that answers "403".
+// UI only: the server enforces the real rules on every request.
 import type { AssignableRole, Permission, Role, WorkspaceDetail } from "./types";
 
 const RANK: Record<Role, number> = { OWNER: 4, ADMIN: 3, MEMBER: 2, VIEWER: 1 };

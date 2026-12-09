@@ -1,10 +1,5 @@
-// After login we send people back where they came from: /login?next=/invites/abc.
-// But `next` comes from the URL, which anyone can craft. Without this check,
-// /login?next=https://evil.example would bounce a freshly logged-in user to a fake
-// site (an "open redirect", often used in phishing).
-//
-// Only same-site paths are allowed: "/..." but not "//evil.example" (which browsers
-// treat as "https://evil.example") and not "/\evil.example" (same trick).
+// `next` comes from the URL, so only allow same-site paths to avoid an open redirect.
+// Browsers treat "//evil.example" and "/\evil.example" as other hosts.
 export const DEFAULT_AFTER_LOGIN = "/workspaces";
 
 export function safeRedirect(next: unknown): string {

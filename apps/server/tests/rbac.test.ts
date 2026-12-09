@@ -1,9 +1,7 @@
-// The Day 3 checkpoint: roles are enforced by the SERVER.
 import { beforeEach, describe, expect, it } from "vitest";
 import { type TestUser, addMember, createWorkspace, signUp } from "./helpers.js";
 
-// One workspace with one user per role, rebuilt before every test
-// (setup.ts empties the database before each test, then this runs).
+// One user per role, rebuilt before every test.
 let owner: TestUser;
 let admin: TestUser;
 let member: TestUser;
