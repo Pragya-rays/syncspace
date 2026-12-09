@@ -1,6 +1,4 @@
-// The guides shown on the landing page and at /guides/[slug]. Plain data, so the
-// pages are built once at build time (generateStaticParams) and served as HTML.
-// Every step describes what the app does TODAY: update a guide when a feature changes.
+// Update a guide when the feature it describes changes.
 import type { Icon } from "@phosphor-icons/react";
 import { RocketLaunchIcon, ShieldCheckIcon, SquaresFourIcon, UserPlusIcon } from "@phosphor-icons/react/ssr";
 import { TEMPLATES } from "./templates";
@@ -26,7 +24,7 @@ export const GUIDES: Guide[] = [
   {
     slug: "getting-started",
     title: "Set up your first workspace",
-    summary: "Create an account, start a workspace from a template and add your first board.",
+    summary: "Create an account, start a workspace from a template and plan on your first board.",
     minutes: 3,
     icon: RocketLaunchIcon,
     sections: [
@@ -52,6 +50,7 @@ export const GUIDES: Guide[] = [
         heading: "Add a board",
         paragraphs: [
           "If you picked a template, your first board is already there with its columns and a few starter cards. To add another, open the workspace and choose New board. A new board starts with three columns: To Do, In Progress and Done.",
+          "Open a board to see its cards. Choose Add card at the bottom of a column, click a card to give it a priority, a due date or an assignee, and drag cards between columns as the work moves along. On the keyboard, Tab to a card's handle, press Space to pick it up, use the arrow keys and press Space again to drop it.",
         ],
       },
       {
@@ -109,6 +108,8 @@ export const GUIDES: Guide[] = [
           rows: [
             ["See boards and members", "Yes", "Yes", "Yes", "Yes"],
             ["Create boards", "Yes", "Yes", "Yes", "No"],
+            ["Add, edit, move and delete cards", "Yes", "Yes", "Yes", "No"],
+            ["Add, rename, reorder and delete columns", "Yes", "Yes", "No", "No"],
             ["Invite people", "Yes", "Yes", "No", "No"],
             ["Change roles and remove people", "Yes", "Yes", "No", "No"],
             ["Rename the workspace", "Yes", "Yes", "No", "No"],
