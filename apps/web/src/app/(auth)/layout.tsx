@@ -1,6 +1,3 @@
-// (auth) is a ROUTE GROUP: the parentheses mean "group these pages, but don't put
-// 'auth' in the URL". /login and /register share this centered layout; the app
-// pages use a different one in (app)/layout.tsx.
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 

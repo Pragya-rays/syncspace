@@ -12,13 +12,6 @@ import type { InvitePreview, User } from "@/lib/types";
 import { useLogout, useMe } from "@/queries/auth";
 import { useAcceptInvite, useInvitePreview } from "@/queries/invites";
 
-/**
- * One page, several situations:
- *   link is bad, used or expired → say so plainly
- *   logged out                   → log in or sign up, then come straight back here (?next=)
- *   logged in as someone else    → explain, offer to switch account
- *   logged in as the invitee     → one button: join
- */
 export function AcceptInvite({ token }: { token: string }) {
   const preview = useInvitePreview(token);
   const me = useMe();
