@@ -1,7 +1,7 @@
-// Boards: just list + create for now (Day 3 needs something for RBAC to protect).
-// Day 5 adds columns, tasks and drag-and-drop.
 import type { Prisma } from "../../generated/prisma/client.js";
+import { HttpError } from "../../lib/http-error.js";
 import { prisma } from "../../lib/prisma.js";
+import { boardDetailSelect } from "./boards.selects.js";
 import type { CreateBoardInput } from "./boards.schemas.js";
 
 const boardSelect = {
@@ -10,12 +10,9 @@ const boardSelect = {
   createdAt: true,
 } satisfies Prisma.BoardSelect;
 
-// Every new board starts with these columns. Positions leave big gaps
-// (fractional indexing, see DAY1.md) so cards can be placed in between later.
 const DEFAULT_COLUMNS = ["To Do", "In Progress", "Done"];
 
 export function listBoards(workspaceId: string) {
-  // Filtering by workspaceId is what keeps tenants apart: never list "all boards".
   return prisma.board.findMany({
     where: { workspaceId },
     select: boardSelect,
@@ -34,4 +31,20 @@ export function createBoard(workspaceId: string, input: CreateBoardInput) {
     },
     select: boardSelect,
   });
+}
+
+// workspaceId in the where is the tenant check: without it a member of workspace A
+// could read workspace B's board by putting its id in A's URL.
+export async function getBoard(workspaceId: string, boardId: string) {
+  const board = await prisma.board.findFirst({
+    where: { id: boardId, workspaceId },
+    select: boardDetailSelect,
+  });
+  if (!board) throw new HttpError(404, "Board not found");
+  return board;
+}
+
+export async function assertBoardInWorkspace(workspaceId: string, boardId: string) {
+  const board = await prisma.board.findFirst({ where: { id: boardId, workspaceId }, select: { id: true } });
+  if (!board) throw new HttpError(404, "Board not found");
 }
