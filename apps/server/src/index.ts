@@ -2,7 +2,18 @@ import { env } from "./config/env.js"; // must load first
 import { createServer } from "node:http";
 import { app } from "./app.js";
 import { prisma } from "./lib/prisma.js";
+import { closeRedis, connectRedis, redis } from "./lib/redis.js";
 import { attachRealtime, closeRealtime } from "./realtime/realtime.js";
+
+// Fail fast: without Redis, live updates can't reach the other servers.
+try {
+  await connectRedis();
+} catch (err) {
+  console.error(`❌ Can't reach Redis at ${env.REDIS_URL}. Is Docker running? (npm run db:up)`);
+  console.error(err instanceof Error ? err.message : err);
+  redis.disconnect(); // stop ioredis retrying in the background
+  process.exit(1);
+}
 
 // One HTTP server for both: Express answers requests, Socket.IO takes the WebSocket upgrades.
 const server = createServer(app);
@@ -15,6 +26,7 @@ server.listen(env.PORT, () => {
 async function shutdown(signal: string) {
   console.log(`${signal} received, shutting down`);
   await closeRealtime(); // also closes the HTTP server
+  await closeRedis();
   await prisma.$disconnect();
   process.exit(0);
 }

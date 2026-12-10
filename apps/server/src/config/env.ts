@@ -6,9 +6,16 @@ const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.url(),
+  REDIS_URL: z.url().default("redis://localhost:6379"),
   JWT_ACCESS_SECRET: z.string().min(32, "must be at least 32 characters"),
   // Frontend origin, used to build invite links.
   WEB_URL: z.url().default("http://localhost:3000"),
+  // Which proxies may tell us the client's real IP (X-Forwarded-For), for rate limits.
+  // "loopback" trusts the Next.js dev proxy on this machine; behind a cloud load balancer use 1.
+  TRUST_PROXY: z
+    .string()
+    .default("loopback")
+    .transform((v) => (v === "true" ? true : v === "false" ? false : /^\d+$/.test(v) ? Number(v) : v)),
 });
 
 const parsed = envSchema.safeParse(process.env);
