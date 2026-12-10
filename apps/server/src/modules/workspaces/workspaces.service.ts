@@ -4,6 +4,7 @@ import { Prisma, type Role } from "../../generated/prisma/client.js";
 import { HttpError } from "../../lib/http-error.js";
 import { outranks } from "../../lib/permissions.js";
 import { prisma } from "../../lib/prisma.js";
+import { forgetRoles } from "../../lib/role-cache.js";
 import { publicUserSelect } from "../auth/auth.service.js";
 import type {
   AssignableRole,
@@ -103,8 +104,10 @@ export function updateWorkspace(workspaceId: string, input: UpdateWorkspaceInput
 }
 
 export async function deleteWorkspace(workspaceId: string) {
+  const members = await prisma.membership.findMany({ where: { workspaceId }, select: { userId: true } });
   // Everything under the workspace goes via onDelete: Cascade.
   await prisma.workspace.delete({ where: { id: workspaceId } });
+  await forgetRoles(workspaceId, members.map((m) => m.userId));
 }
 
 export async function listMembers(workspaceId: string) {
@@ -142,11 +145,13 @@ export async function updateMemberRole(
     throw new HttpError(403, "You can only give roles below your own");
   }
 
-  return prisma.membership.update({
+  const member = await prisma.membership.update({
     where: { userId_workspaceId: { userId: targetUserId, workspaceId } },
     data: { role: newRole },
     select: memberSelect,
   });
+  await forgetRoles(workspaceId, [targetUserId]);
+  return member;
 }
 
 // Nobody outranks the OWNER, so the owner can't be removed.
@@ -160,4 +165,5 @@ export async function removeMember(actorRole: Role, workspaceId: string, targetU
   await prisma.membership.delete({
     where: { userId_workspaceId: { userId: targetUserId, workspaceId } },
   });
+  await forgetRoles(workspaceId, [targetUserId]);
 }
