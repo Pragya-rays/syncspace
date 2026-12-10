@@ -3,21 +3,37 @@ import type { AddressInfo } from "node:net";
 import { type Socket, io as connect } from "socket.io-client";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app.js";
+import { redis } from "../src/lib/redis.js";
 import type { ClientToServerEvents, JoinResult, ServerToClientEvents } from "../src/realtime/events.js";
-import { SOCKET_PATH, attachRealtime, closeRealtime } from "../src/realtime/realtime.js";
+import { SOCKET_PATH, attachRealtime, closeRealtime, createRealtimeServer } from "../src/realtime/realtime.js";
 import { type TestUser, addMember, createWorkspace, signUp } from "./helpers.js";
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
 
-let server: Server;
+// Two API servers, like two copies running behind a load balancer. The REST calls in these
+// tests all go to the first one (`app` broadcasts through it); sockets can connect to either.
 let url: string;
+let urlB: string;
 const clients: Client[] = [];
 
-beforeAll(async () => {
-  server = createServer(app);
-  attachRealtime(server);
+async function listen(server: Server): Promise<string> {
   await new Promise<void>((resolve) => server.listen(0, resolve));
-  url = `http://localhost:${(server.address() as AddressInfo).port}`;
+  return `http://localhost:${(server.address() as AddressInfo).port}`;
+}
+
+beforeAll(async () => {
+  const server = createServer(app);
+  const io = attachRealtime(server);
+  url = await listen(server);
+  const serverB = createServer(app);
+  createRealtimeServer(serverB);
+  urlB = await listen(serverB);
+
+  // Wait until both have subscribed to Redis, or the first broadcasts could miss server B.
+  for (let i = 0; (await io.of("/").adapter.serverCount()) < 2; i++) {
+    if (i > 50) throw new Error("the two servers never saw each other through Redis");
+    await new Promise((r) => setTimeout(r, 100));
+  }
 });
 
 afterEach(() => {
@@ -28,8 +44,8 @@ afterAll(async () => {
   await closeRealtime();
 });
 
-function open(cookie?: string): Client {
-  const client: Client = connect(url, {
+function open(cookie?: string, server = url): Client {
+  const client: Client = connect(server, {
     path: SOCKET_PATH,
     addTrailingSlash: false,
     transports: ["websocket"],
@@ -40,8 +56,8 @@ function open(cookie?: string): Client {
   return client;
 }
 
-async function connectAs(user: TestUser): Promise<Client> {
-  const client = open(user.cookie);
+async function connectAs(user: TestUser, server = url): Promise<Client> {
+  const client = open(user.cookie, server);
   await new Promise<void>((resolve, reject) => {
     client.once("connect", resolve);
     client.once("connect_error", reject);
@@ -73,6 +89,26 @@ async function nothing(client: Client, event: keyof ServerToClientEvents, ms = 4
   await new Promise((r) => setTimeout(r, ms));
   client.off(event, mark);
   expect(got, `${event} should not have been sent`).toBe(false);
+}
+
+// Resolves once a presence:update lists exactly these names (sorted, like the server sends them).
+function viewers(client: Client, ...names: string[]) {
+  const want = names.join(", ");
+  return new Promise<void>((resolve, reject) => {
+    let last = "(no update)";
+    const timer = setTimeout(() => {
+      client.off("presence:update", onUpdate);
+      reject(new Error(`expected viewers "${want}", last update was "${last}"`));
+    }, 3000);
+    const onUpdate = ({ viewers }: { viewers: { name: string }[] }) => {
+      last = viewers.map((v) => v.name).join(", ");
+      if (last !== want) return;
+      clearTimeout(timer);
+      client.off("presence:update", onUpdate);
+      resolve();
+    };
+    client.on("presence:update", onUpdate);
+  });
 }
 
 let owner: TestUser;
@@ -204,5 +240,104 @@ describe("live board updates", () => {
     const got = next(viewerTab, "task:created");
     await member.agent.post(tasksUrl()).send({ columnId: columnIds[0], title: "From member" }).expect(201);
     expect((await got).task.title).toBe("From member");
+  });
+});
+
+describe("who's viewing the board", () => {
+  it("everyone on the board sees who else is there, and who left", async () => {
+    const ownerTab = await connectAs(owner);
+    const memberTab = await connectAs(member);
+
+    const alone = viewers(ownerTab, "Owner");
+    await join(ownerTab, boardId);
+    await alone;
+
+    const both = [viewers(ownerTab, "Member", "Owner"), viewers(memberTab, "Member", "Owner")];
+    await join(memberTab, boardId);
+    await Promise.all(both);
+
+    const left = viewers(ownerTab, "Owner");
+    memberTab.emit("board:leave", boardId);
+    await left;
+  });
+
+  it("lists a user with two tabs once, until both tabs are closed", async () => {
+    const memberTab = await connectAs(member);
+    const tabA = await connectAs(owner);
+    const tabB = await connectAs(owner);
+    await join(memberTab, boardId);
+    const arrived = viewers(memberTab, "Member", "Owner");
+    await join(tabA, boardId);
+    await arrived;
+    await join(tabB, boardId);
+
+    // Closing one tab still leaves the owner on the board...
+    const stillHere = viewers(memberTab, "Member", "Owner");
+    tabA.disconnect();
+    await stillHere;
+    expect(await redis.zcard(`presence:${boardId}`)).toBe(2); // the member's tab and tab B
+
+    // ...closing the last one doesn't.
+    const gone = viewers(memberTab, "Member");
+    tabB.disconnect();
+    await gone;
+  });
+
+  it("drops a removed member from the list", async () => {
+    const ownerTab = await connectAs(owner);
+    const memberTab = await connectAs(member);
+    await join(ownerTab, boardId);
+    const both = viewers(ownerTab, "Member", "Owner");
+    await join(memberTab, boardId);
+    await both;
+
+    const gone = viewers(ownerTab, "Owner");
+    await owner.agent.delete(`/api/workspaces/${workspaceId}/members/${member.user.id}`).expect(204);
+    await gone;
+  });
+
+  it("forgets tabs whose server stopped refreshing them (a crashed server)", async () => {
+    // A tab of the member's that expired a second ago, as if its server died.
+    await redis.zadd(`presence:${boardId}`, Date.now() - 1000, `${member.user.id}:ghost-socket`);
+
+    const ownerTab = await connectAs(owner);
+    const onlyOwner = viewers(ownerTab, "Owner");
+    await join(ownerTab, boardId);
+    await onlyOwner;
+    expect(await redis.zrange(`presence:${boardId}`, 0, -1)).toEqual([`${owner.user.id}:${ownerTab.id}`]);
+  });
+});
+
+describe("two API servers", () => {
+  it("a change made through one server reaches viewers on the other", async () => {
+    const memberOnB = await connectAs(member, urlB);
+    expect(await join(memberOnB, boardId)).toEqual({ ok: true });
+
+    const created = next(memberOnB, "task:created");
+    await owner.agent.post(tasksUrl()).send({ columnId: columnIds[0], title: "Across servers" }).expect(201);
+    expect((await created).task.title).toBe("Across servers");
+  });
+
+  it("viewers on different servers see each other", async () => {
+    const ownerOnA = await connectAs(owner, url);
+    const memberOnB = await connectAs(member, urlB);
+    await join(ownerOnA, boardId);
+
+    const both = [viewers(ownerOnA, "Member", "Owner"), viewers(memberOnB, "Member", "Owner")];
+    await join(memberOnB, boardId);
+    await Promise.all(both);
+  });
+
+  it("removing a member cuts off their tabs on the other server too", async () => {
+    const memberOnB = await connectAs(member, urlB);
+    await join(memberOnB, boardId);
+
+    const revoked = next(memberOnB, "access:revoked");
+    await owner.agent.delete(`/api/workspaces/${workspaceId}/members/${member.user.id}`).expect(204);
+    expect(await revoked).toEqual({ workspaceId });
+
+    const quiet = nothing(memberOnB, "task:created");
+    await owner.agent.post(tasksUrl()).send({ columnId: columnIds[0], title: "Secret" }).expect(201);
+    await quiet;
   });
 });

@@ -22,7 +22,11 @@ export type ServerToClientEvents = {
 } & {
   // You were removed from this workspace.
   "access:revoked": (payload: { workspaceId: string }) => void;
+  // Everyone viewing the board right now, you included. Sent whenever someone arrives or leaves.
+  "presence:update": (payload: { boardId: string; viewers: Viewer[] }) => void;
 };
+
+export type Viewer = { id: string; name: string };
 
 export type JoinResult = { ok: true } | { ok: false; error: string };
 
