@@ -1,6 +1,7 @@
 // No listen() here so tests can use the app with supertest; index.ts starts it.
 import cookieParser from "cookie-parser";
 import express from "express";
+import { env } from "./config/env.js";
 import { prisma } from "./lib/prisma.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
@@ -10,6 +11,8 @@ import { workspacesRouter } from "./modules/workspaces/workspaces.routes.js";
 export const app = express();
 
 app.disable("x-powered-by");
+// So req.ip is the visitor's address, not the proxy's (rate limits count by IP).
+app.set("trust proxy", env.TRUST_PROXY);
 
 // ─── Middleware ───
 app.use(express.json({ limit: "100kb" }));
