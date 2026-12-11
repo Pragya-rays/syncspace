@@ -24,9 +24,20 @@ export type ServerToClientEvents = {
   "access:revoked": (payload: { workspaceId: string }) => void;
   // Everyone viewing the board right now, you included. Sent whenever someone arrives or leaves.
   "presence:update": (payload: { boardId: string; viewers: Viewer[] }) => void;
+  // A new notification for you, e.g. someone assigned you a card.
+  "notification:new": (notification: LiveNotification) => void;
 };
 
 export type Viewer = { id: string; name: string };
+
+// Sent by the worker to the user's own tabs (see emitter.ts).
+export type LiveNotification = {
+  id: string;
+  type: string;
+  payload: unknown;
+  readAt: string | null;
+  createdAt: string;
+};
 
 export type JoinResult = { ok: true } | { ok: false; error: string };
 

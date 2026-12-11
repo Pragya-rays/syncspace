@@ -1,3 +1,6 @@
+// Actually delivers an email. Only the worker calls this; the API puts emails on the queue
+// with queueMail() (jobs/queues.ts) and answers straight away.
+import { type Transporter, createTransport } from "nodemailer";
 import { env } from "../config/env.js";
 
 export type Mail = { to: string; subject: string; text: string };
@@ -5,11 +8,24 @@ export type Mail = { to: string; subject: string; text: string };
 // Tests read sent mail from here instead of a real inbox.
 export const outbox: Mail[] = [];
 
-// TODO: send a real email instead of logging.
-export async function sendMail(mail: Mail): Promise<void> {
+// Made on first use, and reused for every email after that.
+let transport: Transporter | null = null;
+
+export async function deliverMail(mail: Mail): Promise<void> {
   if (env.NODE_ENV === "test") {
     outbox.push(mail);
     return;
   }
-  console.log(`\n✉️  To: ${mail.to}\n   Subject: ${mail.subject}\n\n${mail.text}\n`);
+  if (!env.SMTP_URL) {
+    console.log(`\n✉️  To: ${mail.to}\n   Subject: ${mail.subject}\n\n${mail.text}\n`);
+    return;
+  }
+  transport ??= createTransport(env.SMTP_URL, { from: env.MAIL_FROM });
+  // Throws if the SMTP server refuses or can't be reached; the queue then retries the job.
+  await transport.sendMail(mail);
+}
+
+export function closeMailer() {
+  transport?.close();
+  transport = null;
 }

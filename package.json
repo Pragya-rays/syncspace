@@ -9,10 +9,13 @@
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "dev:server": "npm run dev -w @syncspace/server",
+    "dev:worker": "npm run dev:worker -w @syncspace/server",
     "dev:web": "npm run dev -w @syncspace/web",
     "build:web": "npm run build -w @syncspace/web",
     "test": "npm run test -w @syncspace/server",
+    "test:e2e": "npm run test -w @syncspace/e2e",
     "db:migrate": "npm run db:migrate -w @syncspace/server",
+    "db:generate": "npm run db:generate -w @syncspace/server",
     "db:seed": "npm run db:seed -w @syncspace/server",
     "db:studio": "npm run db:studio -w @syncspace/server",
     "typecheck": "npm run typecheck --workspaces --if-present"

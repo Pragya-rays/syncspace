@@ -1,7 +1,7 @@
 import { env } from "../../config/env.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { HttpError } from "../../lib/http-error.js";
-import { sendMail } from "../../lib/mailer.js";
+import { queueMail } from "../../jobs/queues.js";
 import { prisma } from "../../lib/prisma.js";
 import { DUMMY_HASH, hashPassword, verifyPassword } from "../../lib/password.js";
 import {
@@ -150,7 +150,7 @@ export async function requestPasswordReset(email: string) {
     }),
   ]);
 
-  await sendMail({
+  await queueMail({
     to: email,
     subject: "Reset your SyncSpace password",
     text:

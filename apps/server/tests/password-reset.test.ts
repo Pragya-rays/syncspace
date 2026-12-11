@@ -4,6 +4,10 @@ import { app } from "../src/app.js";
 import { outbox } from "../src/lib/mailer.js";
 import { prisma } from "../src/lib/prisma.js";
 import { signUp } from "./helpers.js";
+import { useWorkers, waitForJobs } from "./jobs-helpers.js";
+
+// The email goes through the queue, so a worker has to send it.
+useWorkers();
 
 beforeEach(() => {
   outbox.length = 0;
@@ -11,6 +15,7 @@ beforeEach(() => {
 
 async function requestReset(email: string) {
   await request(app).post("/api/auth/forgot-password").send({ email }).expect(204);
+  await waitForJobs();
 }
 
 // The token from the newest reset email.

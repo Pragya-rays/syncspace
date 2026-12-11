@@ -16,6 +16,7 @@ import { getRole } from "../lib/role-cache.js";
 import { verifyAccessToken } from "../lib/tokens.js";
 import { ACCESS_COOKIE } from "../modules/auth/auth.cookies.js";
 import type { BoardEvents, ClientToServerEvents, ServerToClientEvents, SocketData } from "./events.js";
+import { ADAPTER_KEY, BOARD_PREFIX, boardRoom, userRoom } from "./rooms.js";
 import { HEARTBEAT_MS, type Tab, addTab, refreshTabs, removeTab, removeUser, viewersOf } from "./presence.js";
 
 type RealtimeServer = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
@@ -27,10 +28,6 @@ let io: RealtimeServer | null = null;
 // start a second to act as another API server.
 const running = new Map<RealtimeServer, () => Promise<void>>();
 
-const BOARD_PREFIX = "board:";
-const boardRoom = (boardId: string) => `${BOARD_PREFIX}${boardId}`;
-// Every tab a user has open, so we can reach all of them at once.
-const userRoom = (userId: string) => `user:${userId}`;
 
 const boardsOf = (socket: RealtimeSocket) =>
   [...socket.rooms].filter((room) => room.startsWith(BOARD_PREFIX)).map((room) => room.slice(BOARD_PREFIX.length));
@@ -107,9 +104,7 @@ export function createRealtimeServer(httpServer: HttpServer): RealtimeServer {
     addTrailingSlash: false,
     cors: { origin: env.WEB_URL, credentials: true },
     serveClient: false,
-    // The key names the Redis channels. Per environment, so a test run never talks to the
-    // dev servers on the same Redis (channels aren't split by database number like keys are).
-    adapter: createAdapter(pub, sub, { key: `syncspace:${env.NODE_ENV}` }),
+    adapter: createAdapter(pub, sub, { key: ADAPTER_KEY }),
   });
 
   // Handshake auth: the same access cookie the REST API uses. Checked once, when connecting.

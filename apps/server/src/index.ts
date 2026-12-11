@@ -1,6 +1,7 @@
 import { env } from "./config/env.js"; // must load first
 import { createServer } from "node:http";
 import { app } from "./app.js";
+import { closeQueues } from "./jobs/queues.js";
 import { prisma } from "./lib/prisma.js";
 import { closeRedis, connectRedis, redis } from "./lib/redis.js";
 import { attachRealtime, closeRealtime } from "./realtime/realtime.js";
@@ -26,6 +27,7 @@ server.listen(env.PORT, () => {
 async function shutdown(signal: string) {
   console.log(`${signal} received, shutting down`);
   await closeRealtime(); // also closes the HTTP server
+  await closeQueues();
   await closeRedis();
   await prisma.$disconnect();
   process.exit(0);
