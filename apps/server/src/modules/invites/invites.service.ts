@@ -1,5 +1,6 @@
 import { Prisma, type Role } from "../../generated/prisma/client.js";
 import { env } from "../../config/env.js";
+import { queueMail } from "../../jobs/queues.js";
 import { HttpError } from "../../lib/http-error.js";
 import { outranks } from "../../lib/permissions.js";
 import { prisma } from "../../lib/prisma.js";
@@ -57,10 +58,23 @@ export async function createInvite(
 
   const inviteUrl = `${env.WEB_URL}/invites/${token}`;
 
-  // TODO: send a real email instead of logging.
-  if (env.NODE_ENV !== "test") {
-    console.log(`📧 Invite for ${invite.email} (${invite.role}): ${inviteUrl}`);
-  }
+  const workspace = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { name: true } });
+  // If queueing fails, the invite still exists and the link is in the response to copy, so
+  // log it instead of failing the request.
+  await queueMail({
+    to: invite.email,
+    subject: `${invite.invitedBy.name} invited you to ${workspace?.name ?? "a workspace"} on SyncSpace`,
+    text:
+      `${invite.invitedBy.name} invited you to join ${workspace?.name ?? "their workspace"} on SyncSpace ` +
+      `as ${invite.role.toLowerCase()}.
+
+` +
+      `Accept the invite (sign up or log in with this email address):
+${inviteUrl}
+
+` +
+      `The link works for 7 days.`,
+  }).catch((err) => console.error("Couldn't queue the invite email:", err instanceof Error ? err.message : err));
 
   // Safe to return: only the invited email can accept it.
   return { invite, inviteUrl };
