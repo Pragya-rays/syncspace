@@ -4,6 +4,10 @@ import type { NextConfig } from "next";
 const apiUrl = process.env.API_URL ?? "http://localhost:4000";
 
 const nextConfig: NextConfig = {
+  // The E2E tests build a second copy that talks to their own API (apps/e2e). A separate
+  // folder keeps it from overwriting this one.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+
   // Don't send the "X-Powered-By: Next.js" header (same idea as the API).
   poweredByHeader: false,
 
