@@ -139,6 +139,14 @@ describe("activity jobs", () => {
     expect(await prisma.activity.count({ where: { id: "job-rerun-1" } })).toBe(1);
   });
 
+  it("saves once when two runs of the same job overlap", async () => {
+    // Both pass the "already saved?" check before either has saved; the loser must not fail.
+    const data: ActivityJob = { type: "task.assigned", workspaceId, boardId, actorId: owner.user.id, taskId: "t1", taskTitle: "Race", assigneeId: member.user.id };
+    await Promise.all([processActivity(job("race-1", data)), processActivity(job("race-1", data))]);
+    expect(await prisma.activity.count({ where: { id: "job-race-1" } })).toBe(1);
+    expect(await prisma.notification.count({ where: { id: "job-race-1" } })).toBe(1);
+  });
+
   it("does nothing if the workspace was deleted before the job ran", async () => {
     await owner.agent.delete(`/api/workspaces/${workspaceId}`).expect(204);
     const data: ActivityJob = { type: "member.joined", workspaceId, actorId: member.user.id, role: "MEMBER" };

@@ -91,8 +91,13 @@ export async function processActivity(job: Job<ActivityJob>) {
     });
     if (notification) await deliverNotification(notify!, notification);
   } catch (err) {
-    // P2003: the workspace, board or person was deleted before the job ran. Nothing to record.
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2003") return;
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+      // P2002: another run of this same job saved it first (the check above can't see a run
+      // that's still in progress). Already done.
+      if (err.code === "P2002") return;
+      // P2003: the workspace, board or person was deleted before the job ran. Nothing to record.
+      if (err.code === "P2003") return;
+    }
     throw err; // anything else: let BullMQ retry
   }
 }
