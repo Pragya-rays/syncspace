@@ -36,12 +36,16 @@ test("add a card and move it to another column with the keyboard", async ({ page
   await expect(todo.getByText("Write the release notes")).toBeVisible();
 
   // Keyboard drag (dnd-kit): Space picks the card up, arrows move it, Space drops it.
+  // Wait for each step to land before the next key: dnd-kit starts listening for the arrows
+  // only once the drag has begun, and a fast machine (CI) types faster than that.
   const handle = page.getByRole("button", { name: "Move Write the release notes" });
   await handle.focus();
   await page.keyboard.press("Space");
+  await expect(handle).toHaveAttribute("aria-pressed", "true"); // picked up
   await page.keyboard.press("ArrowRight");
+  await expect(inProgress.getByText("Write the release notes")).toBeVisible(); // over In Progress
   await page.keyboard.press("Space");
-  await expect(inProgress.getByText("Write the release notes")).toBeVisible();
+  await expect(handle).not.toHaveAttribute("aria-pressed", "true"); // dropped
 
   // Saved on the server, not just moved on screen.
   await page.reload();
