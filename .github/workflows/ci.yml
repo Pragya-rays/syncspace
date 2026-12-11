@@ -1,0 +1,105 @@
+# Runs on every push to main and every pull request. GitHub starts a fresh Linux machine for
+# each job, with Postgres and Redis (and Mailpit for e2e) as "service containers", the same
+# images docker-compose.yml uses locally.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch cancels the run that's still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Same ports and settings as local development, so nothing needs special CI values.
+env:
+  DATABASE_URL: postgresql://syncspace:syncspace@localhost:5433/syncspace
+  TEST_DATABASE_URL: postgresql://syncspace:syncspace@localhost:5433/syncspace_test
+  REDIS_URL: redis://localhost:6379
+  TEST_REDIS_URL: redis://localhost:6379/1
+  # Only signs tokens inside this throwaway machine.
+  JWT_ACCESS_SECRET: ci-only-secret-that-signs-nothing-real-0123456789
+
+jobs:
+  api:
+    name: API type check and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: syncspace
+          POSTGRES_PASSWORD: syncspace
+          POSTGRES_DB: syncspace
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U syncspace" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate # the Prisma client isn't in Git
+      - run: npm run typecheck -w @syncspace/server
+      - run: npm test
+
+  web:
+    name: Web build and type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+      - run: npm run typecheck -w @syncspace/web
+
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: syncspace
+          POSTGRES_PASSWORD: syncspace
+          POSTGRES_DB: syncspace
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U syncspace" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+      mailpit:
+        image: axllent/mailpit:v1.34
+        ports: ["1025:1025", "8025:8025"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/e2e
+      # Starts the API, worker and web app itself (apps/e2e/playwright.config.ts).
+      - run: npm run test:e2e
+      # Screenshots and step-by-step traces of anything that failed.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/e2e/playwright-report
+          retention-days: 7
