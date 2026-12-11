@@ -4,6 +4,7 @@ import { routeParam } from "../../lib/route-param.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { requirePermission } from "../../middleware/require-permission.js";
 import { revokeWorkspaceAccess } from "../../realtime/realtime.js";
+import { activityRouter } from "../activity/activity.routes.js";
 import { boardsRouter } from "../boards/boards.routes.js";
 import { workspaceInvitesRouter } from "../invites/invites.routes.js";
 import {
@@ -91,3 +92,4 @@ workspacesRouter.delete(
 // ─── Nested routers ───
 workspacesRouter.use("/:workspaceId/invites", workspaceInvitesRouter);
 workspacesRouter.use("/:workspaceId/boards", boardsRouter);
+workspacesRouter.use("/:workspaceId/activity", activityRouter);

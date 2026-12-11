@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { recordActivity } from "../../jobs/queues.js";
 import { routeParam } from "../../lib/route-param.js";
 import { requirePermission } from "../../middleware/require-permission.js";
 import { columnsRouter } from "../columns/columns.routes.js";
@@ -17,6 +18,13 @@ boardsRouter.post("/", requirePermission("board:create"), async (req, res) => {
   const input = createBoardSchema.parse(req.body);
   const board = await boardsService.createBoard(req.membership!.workspaceId, input);
   res.status(201).json({ board });
+  recordActivity({
+    type: "board.created",
+    workspaceId: req.membership!.workspaceId,
+    actorId: req.userId!,
+    boardId: board.id,
+    boardName: board.name,
+  });
 });
 
 boardsRouter.get("/:boardId", requirePermission("board:read"), async (req, res) => {

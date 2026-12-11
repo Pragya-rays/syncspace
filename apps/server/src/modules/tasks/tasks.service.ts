@@ -8,7 +8,8 @@ import type { CreateTaskInput, MoveTaskInput, UpdateTaskInput } from "./tasks.sc
 async function findTask(workspaceId: string, boardId: string, taskId: string) {
   const task = await prisma.task.findFirst({
     where: { id: taskId, column: { boardId, board: { workspaceId } } },
-    select: { id: true },
+    // The "before" values, so the activity feed can say what changed.
+    select: { id: true, title: true, columnId: true, assigneeId: true },
   });
   if (!task) throw new HttpError(404, "Card not found");
   return task;
@@ -65,10 +66,10 @@ export async function createTask(workspaceId: string, boardId: string, userId: s
 }
 
 export async function updateTask(workspaceId: string, boardId: string, taskId: string, input: UpdateTaskInput) {
-  await findTask(workspaceId, boardId, taskId);
+  const before = await findTask(workspaceId, boardId, taskId);
   await assertAssignable(workspaceId, input.assigneeId);
 
-  return prisma.task.update({
+  const task = await prisma.task.update({
     where: { id: taskId },
     data: {
       title: input.title,
@@ -79,10 +80,11 @@ export async function updateTask(workspaceId: string, boardId: string, taskId: s
     },
     select: taskSelect,
   });
+  return { task, previousAssigneeId: before.assigneeId };
 }
 
 export async function moveTask(workspaceId: string, boardId: string, taskId: string, input: MoveTaskInput) {
-  await findTask(workspaceId, boardId, taskId);
+  const before = await findTask(workspaceId, boardId, taskId);
   await findColumn(workspaceId, boardId, input.columnId);
   if (input.afterId === taskId) throw new HttpError(400, "A card can't be placed after itself");
 
@@ -104,11 +106,12 @@ export async function moveTask(workspaceId: string, boardId: string, taskId: str
       data: { columnId: input.columnId, position },
       select: taskSelect,
     });
-    return { task, renumbered };
+    return { task, renumbered, fromColumnId: before.columnId };
   });
 }
 
 export async function deleteTask(workspaceId: string, boardId: string, taskId: string) {
-  await findTask(workspaceId, boardId, taskId);
+  const task = await findTask(workspaceId, boardId, taskId);
   await prisma.task.delete({ where: { id: taskId } });
+  return { title: task.title };
 }

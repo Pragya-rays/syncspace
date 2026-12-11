@@ -6,6 +6,7 @@ import { prisma } from "./lib/prisma.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { invitesRouter } from "./modules/invites/invites.routes.js";
+import { notificationsRouter } from "./modules/notifications/notifications.routes.js";
 import { workspacesRouter } from "./modules/workspaces/workspaces.routes.js";
 
 export const app = express();
@@ -33,6 +34,7 @@ app.get("/health", async (_req, res) => {
 app.use("/api/auth", authRouter);
 app.use("/api/workspaces", workspacesRouter);
 app.use("/api/invites", invitesRouter);
+app.use("/api/notifications", notificationsRouter);
 
 // JSON 404 instead of Express's default HTML page.
 app.use((_req, res) => {

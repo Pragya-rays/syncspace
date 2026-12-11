@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { recordActivity } from "../../jobs/queues.js";
 import { routeParam } from "../../lib/route-param.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { requirePermission } from "../../middleware/require-permission.js";
@@ -43,4 +44,5 @@ invitesRouter.get("/:token", async (req, res) => {
 invitesRouter.post("/:token/accept", requireAuth, async (req, res) => {
   const workspace = await invitesService.acceptInvite(req.userId!, routeParam(req, "token"));
   res.json({ workspace });
+  recordActivity({ type: "member.joined", workspaceId: workspace.id, actorId: req.userId!, role: workspace.role });
 });
