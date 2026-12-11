@@ -31,6 +31,7 @@ import { useLiveBoard } from "@/queries/live-board";
 import { useMembers } from "@/queries/members";
 import { useCurrentWorkspace } from "@/queries/workspaces";
 import { ColumnOverlay, SortableColumn } from "./board-column";
+import { BoardViewers } from "./board-viewers";
 import { TaskCardView } from "./task-card";
 import { TaskDialog } from "./task-dialog";
 
@@ -249,9 +250,12 @@ function Board({ ids, board, workspace }: { ids: Ids; board: BoardDetail; worksp
           <CaretLeftIcon size={14} aria-hidden />
           All boards
         </Link>
-        <h2 id="board-title" className="heading-5">
-          {board.name}
-        </h2>
+        <div className="flex items-center justify-between gap-4">
+          <h2 id="board-title" className="heading-5 min-w-0 break-words">
+            {board.name}
+          </h2>
+          <BoardViewers boardId={ids.boardId} />
+        </div>
         {!permissions.canMoveTasks ? (
           <p className="caption-2 text-fg-subtle">You can view this board. Only members and above can change it.</p>
         ) : null}

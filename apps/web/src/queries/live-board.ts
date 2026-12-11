@@ -3,7 +3,7 @@
 // Keeps an open board in step with changes other people make.
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   removeColumnFromBoard,
@@ -11,7 +11,7 @@ import {
   upsertColumnInBoard,
   upsertTaskInBoard,
 } from "@/lib/board-order";
-import { type BoardEvents, getLiveSocket } from "@/lib/live";
+import { type BoardEvents, type Viewer, getLiveSocket, useLive } from "@/lib/live";
 import type { BoardDetail } from "@/lib/types";
 import { queryKeys } from "./keys";
 
@@ -98,6 +98,30 @@ export function useLiveBoard({ workspaceId, boardId }: Ids, paused: boolean) {
     pausedRef.current = paused;
     if (!paused) flushRef.current();
   }, [paused]);
+}
+
+/**
+ * Everyone with this board open right now, you included. The server sends the list after we
+ * join (useLiveBoard does that) and whenever someone arrives or leaves. Empty while offline,
+ * because the list can't be trusted then; reconnecting joins again and brings a fresh one.
+ */
+export function useBoardViewers(boardId: string): Viewer[] {
+  const status = useLive((s) => s.status);
+  const [latest, setLatest] = useState<{ boardId: string; viewers: Viewer[] } | null>(null);
+
+  useEffect(() => {
+    const socket = getLiveSocket();
+    const onUpdate = (payload: { boardId: string; viewers: Viewer[] }) => {
+      if (payload.boardId === boardId) setLatest(payload);
+    };
+    socket.on("presence:update", onUpdate);
+    return () => {
+      socket.off("presence:update", onUpdate);
+    };
+  }, [boardId]);
+
+  if (status !== "online" || latest?.boardId !== boardId) return [];
+  return latest.viewers;
 }
 
 /** If someone removes you from this workspace while you're in it, leave it right away. */

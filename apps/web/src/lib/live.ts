@@ -18,8 +18,12 @@ export type BoardEvents = {
   "column:deleted": { boardId: string; columnId: string };
 };
 
+export type Viewer = { id: string; name: string };
+
 type ServerToClientEvents = { [E in keyof BoardEvents]: (payload: BoardEvents[E]) => void } & {
   "access:revoked": (payload: { workspaceId: string }) => void;
+  // Everyone viewing the board right now, you included. Sent whenever someone arrives or leaves.
+  "presence:update": (payload: { boardId: string; viewers: Viewer[] }) => void;
 };
 
 type ClientToServerEvents = {
