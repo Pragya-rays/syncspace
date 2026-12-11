@@ -23,6 +23,15 @@ services:
     volumes:
       - redisdata:/data
 
+  # A fake inbox for development: the app's emails land here instead of real mailboxes.
+  # Read them at http://localhost:8025. The API sends to it on port 1025 (SMTP_URL).
+  mailpit:
+    image: axllent/mailpit:v1.34
+    container_name: syncspace-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   pgdata:
   redisdata:

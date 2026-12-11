@@ -8,6 +8,10 @@ const envSchema = z.object({
   DATABASE_URL: z.url(),
   REDIS_URL: z.url().default("redis://localhost:6379"),
   JWT_ACCESS_SECRET: z.string().min(32, "must be at least 32 characters"),
+  // Where emails go out, e.g. smtp://localhost:1025 (Mailpit) or a provider's
+  // smtps://user:password@smtp.example.com:465. Unset: emails are printed in the worker's terminal.
+  SMTP_URL: z.url().optional(),
+  MAIL_FROM: z.string().default("SyncSpace <no-reply@syncspace.local>"),
   // Frontend origin, used to build invite links.
   WEB_URL: z.url().default("http://localhost:3000"),
   // Which proxies may tell us the client's real IP (X-Forwarded-For), for rate limits.
