@@ -95,3 +95,43 @@ export type Column = {
 export type BoardDetail = Board & {
   columns: Column[]; // already in board order
 };
+
+/** Only kind so far: someone assigned you a card. Names are saved when it happens. */
+export type AssignedPayload = {
+  taskId: string;
+  taskTitle: string;
+  boardId: string;
+  boardName: string;
+  workspaceId: string;
+  workspaceName: string;
+  actorName: string;
+};
+
+export type AppNotification = {
+  id: string;
+  type: string;
+  payload: AssignedPayload;
+  readAt: string | null;
+  createdAt: string;
+};
+
+export type NotificationPage = {
+  notifications: AppNotification[];
+  unreadCount: number;
+  nextBefore: string | null;
+};
+
+type ActivityBase = { id: string; createdAt: string; boardId: string | null; actor: { id: string; name: string } };
+
+/** One line of a workspace's history. Names are saved when it happens, so renames don't rewrite it. */
+export type ActivityEntry = ActivityBase &
+  (
+    | { type: "task.created"; payload: { taskId: string; taskTitle: string; column: string } }
+    | { type: "task.moved"; payload: { taskId: string; taskTitle: string; fromColumn: string; toColumn: string } }
+    | { type: "task.assigned"; payload: { taskId: string; taskTitle: string; assigneeId: string; assigneeName: string } }
+    | { type: "task.deleted"; payload: { taskTitle: string } }
+    | { type: "board.created"; payload: { boardName: string } }
+    | { type: "member.joined"; payload: { role: Role } }
+  );
+
+export type ActivityPage = { activity: ActivityEntry[]; nextBefore: string | null };

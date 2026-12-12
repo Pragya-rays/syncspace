@@ -3,7 +3,7 @@
 import { type Socket, io } from "socket.io-client";
 import { create } from "zustand";
 import { refreshSession } from "./session";
-import type { Column, Task } from "./types";
+import type { AppNotification, Column, Task } from "./types";
 
 // Same shapes as apps/server/src/realtime/events.ts.
 // `renumbered`: other cards or columns were respaced too, so reload the board.
@@ -24,6 +24,8 @@ type ServerToClientEvents = { [E in keyof BoardEvents]: (payload: BoardEvents[E]
   "access:revoked": (payload: { workspaceId: string }) => void;
   // Everyone viewing the board right now, you included. Sent whenever someone arrives or leaves.
   "presence:update": (payload: { boardId: string; viewers: Viewer[] }) => void;
+  // Sent only to you, on every connection you have open.
+  "notification:new": (notification: AppNotification) => void;
 };
 
 type ClientToServerEvents = {
