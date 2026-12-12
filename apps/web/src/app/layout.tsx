@@ -2,6 +2,7 @@ import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
 import type { ReactNode } from "react";
+import { themeScript } from "@/lib/theme-script";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -24,7 +25,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${outfit.variable}`}>
+    // suppressHydrationWarning: the theme script may add data-theme before React loads.
+    <html lang="en" className={`${GeistSans.variable} ${outfit.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         {/* Skip link: the first thing keyboard users reach with Tab. */}
         <a
