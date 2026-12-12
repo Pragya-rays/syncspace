@@ -47,6 +47,7 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
     { href: `/w/${workspaceId}`, label: "Boards" },
     { href: `/w/${workspaceId}/members`, label: "Members" },
     { href: `/w/${workspaceId}/settings`, label: "Settings" },
+    { href: `/w/${workspaceId}/activity`, label: "Activity" },
   ];
 
   return (
