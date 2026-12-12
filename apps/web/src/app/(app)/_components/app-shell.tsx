@@ -89,7 +89,9 @@ function Shell({ user, themeControl, children }: { user: User; themeControl: The
         </div>
       ) : null}
 
-      <main id="main" className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-10">
+      {/* max-md:isolate: on phones the page is one layer, so its own z-indexes (card handles,
+          tooltips) stay under the menu above. Not on desktop, where a dragged card must float over the sidebar. */}
+      <main id="main" className="min-w-0 flex-1 px-4 py-6 max-md:isolate md:px-10 md:py-10">
         {/* Boards (data-board) get the full width for their columns. */}
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 has-[[data-board]]:max-w-none">{children}</div>
       </main>
