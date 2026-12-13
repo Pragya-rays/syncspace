@@ -1,0 +1,86 @@
+# The production images, run on your own machine: the same Dockerfiles Railway builds.
+# Use it to check a deploy before pushing, and for the load test (scripts/load-test.mjs).
+#   docker compose -f docker-compose.prod.yml up --build
+# Then open http://localhost:3200 (emails: http://localhost:8026).
+#
+# Its own project name, containers and volumes, so it never touches your dev database.
+name: syncspace-prod
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: syncspace
+      POSTGRES_PASSWORD: syncspace
+      POSTGRES_DB: syncspace
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U syncspace"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+
+  mailpit:
+    image: axllent/mailpit:v1.34
+    ports:
+      - "8026:8025"
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    image: syncspace-server
+    # On Railway the migration is a separate "pre-deploy" step; here it runs just before.
+    command: ["sh", "-c", "npm run db:deploy && node dist/index.js"]
+    environment: &server-env
+      NODE_ENV: production
+      PORT: "4000"
+      DATABASE_URL: postgresql://syncspace:syncspace@postgres:5432/syncspace
+      REDIS_URL: redis://redis:6379
+      # Only signs tokens on this machine.
+      JWT_ACCESS_SECRET: local-prod-test-secret-that-signs-nothing-real-0123456789
+      WEB_URL: http://localhost:3200
+      # Requests come through one proxy, the web app.
+      TRUST_PROXY: "1"
+      SMTP_URL: smtp://mailpit:1025
+      MAIL_FROM: SyncSpace <no-reply@syncspace.local>
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      retries: 20
+
+  worker:
+    # Same image as the API (Docker reuses the cached build), different start command.
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    image: syncspace-server
+    command: ["node", "dist/worker.js"]
+    environment: *server-env
+    depends_on:
+      api:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        API_URL: http://api:4000
+        NEXT_PUBLIC_SITE_URL: http://localhost:3200
+    ports:
+      - "3200:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:

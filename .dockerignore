@@ -1,0 +1,20 @@
+# Files Docker never copies into an image: build output, installed packages and secrets.
+# The Dockerfiles install and build everything fresh inside the image.
+**/node_modules
+**/.next
+**/.next-e2e
+**/dist
+**/*.tsbuildinfo
+apps/server/src/generated
+
+**/.env
+**/.env.*
+!**/.env.example
+
+apps/e2e/test-results
+apps/e2e/playwright-report
+
+.git
+.github
+.railway
+*.md
