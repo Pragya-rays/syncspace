@@ -20,7 +20,11 @@ try {
 const workers = startWorkers();
 await scheduleCleanup();
 console.log(`Worker running (${workers.map((w) => w.name).join(", ")}).`);
-console.log(env.SMTP_URL ? `Emails go to ${new URL(env.SMTP_URL).host}` : "No SMTP_URL: emails are printed here");
+console.log(
+  env.SMTP_URL
+    ? `Emails go to ${new URL(env.SMTP_URL).host}`
+    : `No SMTP_URL: emails are ${env.NODE_ENV === "production" ? "skipped" : "printed here"}`,
+);
 
 async function shutdown(signal: string) {
   console.log(`${signal} received, finishing running jobs`);

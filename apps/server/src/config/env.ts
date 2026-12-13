@@ -20,12 +20,30 @@ const envSchema = z.object({
     .string()
     .default("loopback")
     .transform((v) => (v === "true" ? true : v === "false" ? false : /^\d+$/.test(v) ? Number(v) : v)),
-});
+})
+  // The defaults above suit a laptop. In production a missing value would quietly fall back
+  // to one of them (invite links to localhost, a placeholder secret), so refuse to start.
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== "production") return;
+    const problem = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+    for (const key of ["REDIS_URL", "WEB_URL", "TRUST_PROXY"] as const) {
+      if (!process.env[key]) problem(key, "must be set in production");
+    }
+    // localhost is allowed for trying the production build on your own machine
+    // (docker-compose.prod.yml); browsers treat it as secure, so the Secure cookies still work.
+    const web = new URL(env.WEB_URL);
+    if (web.protocol !== "https:" && web.hostname !== "localhost") {
+      problem("WEB_URL", "must be an https:// address in production");
+    }
+    if (env.JWT_ACCESS_SECRET.startsWith("replace-me")) {
+      problem("JWT_ACCESS_SECRET", "is still the placeholder from .env.example");
+    }
+  });
 
 const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
-  console.error("❌ Invalid environment variables in apps/server/.env:");
+  console.error("❌ Invalid environment variables (apps/server/.env, or the host's settings):");
   for (const issue of parsed.error.issues) {
     console.error(`   ${issue.path.join(".")}: ${issue.message}`);
   }

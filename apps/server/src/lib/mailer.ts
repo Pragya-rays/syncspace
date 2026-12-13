@@ -16,6 +16,11 @@ export async function deliverMail(mail: Mail): Promise<void> {
     outbox.push(mail);
     return;
   }
+  if (!env.SMTP_URL && env.NODE_ENV === "production") {
+    // Printing it would put reset and invite links in the server logs. Say what was skipped.
+    console.warn(`No SMTP_URL set: email "${mail.subject}" was not sent.`);
+    return;
+  }
   if (!env.SMTP_URL) {
     console.log(`\n✉️  To: ${mail.to}\n   Subject: ${mail.subject}\n\n${mail.text}\n`);
     return;
