@@ -108,7 +108,14 @@ const moves = await run("Move a card (POST)", {
 console.log(`Live updates: ${SOCKETS} viewers, ${MOVES} moves...`);
 const sockets = await Promise.all(
   Array.from({ length: SOCKETS }, () => {
-    const socket = io(BASE, { path: "/api/socket.io", transports: ["websocket"], extraHeaders: { cookie } });
+    // Same path and addTrailingSlash as the web app (lib/live.ts): Next.js redirects
+    // "/api/socket.io/" to "/api/socket.io", which a socket can't follow.
+    const socket = io(BASE, {
+      path: "/api/socket.io",
+      addTrailingSlash: false,
+      transports: ["websocket"],
+      extraHeaders: { cookie },
+    });
     return new Promise((resolve, reject) => {
       socket.once("connect_error", reject);
       socket.once("connect", () => {

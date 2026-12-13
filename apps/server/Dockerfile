@@ -26,7 +26,10 @@ RUN npm run db:generate -w @syncspace/server && npm run build -w @syncspace/serv
 FROM node:24-slim
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-ENV NODE_ENV=production
+# NPM_CONFIG_UPDATE_NOTIFIER: `npm run db:deploy` would otherwise print "new npm version
+# available" into the deploy logs every time.
+ENV NODE_ENV=production \
+    NPM_CONFIG_UPDATE_NOTIFIER=false
 
 COPY package.json package-lock.json ./
 COPY apps/server/package.json apps/server/
