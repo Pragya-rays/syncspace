@@ -1,0 +1,49 @@
+# Render "Blueprint": the free deployment as code. Render reads this file when you create a
+# Blueprint from the repo (see DAY10.md, Part 12), then keeps the services in sync with it.
+#
+#   browser ──https──▶ syncspace (one container: web app + API + worker) ──▶ Neon Postgres
+#                                                                       └──▶ syncspace-redis
+#
+# Free plan limits: the web service sleeps after 15 minutes without visitors (the next visit
+# waits about a minute), and Key Value keeps its data in memory only.
+services:
+  - type: web
+    name: syncspace
+    runtime: docker
+    plan: free
+    # The closest region to India. Create the Neon database in Singapore too.
+    region: singapore
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    # Deploy a commit only after GitHub Actions passed on it.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # The Neon connection string. Render asks for it when you create the Blueprint.
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: syncspace-redis
+          property: connectionString
+      # A random 256-bit value, made once by Render.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      # Inside the container the API's only client is the web app on 127.0.0.1, which
+      # passes on the X-Forwarded-For header Render sets. Trust that one hop.
+      - key: TRUST_PROXY
+        value: loopback
+      # WEB_URL isn't needed: start.mjs uses RENDER_EXTERNAL_URL, the service's own address.
+      # SMTP_URL and MAIL_FROM: add them in the dashboard once you have an email provider.
+
+  - type: keyvalue
+    name: syncspace-redis
+    plan: free
+    region: singapore
+    # No connections from the internet, only from services in this workspace.
+    ipAllowList: []
+    # BullMQ needs Redis to refuse new data when full, never to silently delete queued jobs.
+    maxmemoryPolicy: noeviction
