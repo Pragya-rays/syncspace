@@ -7,3 +7,5 @@ dist
 CLAUDE.md
 CLAUDE.local.md
 .claude/
+.neon
+.env.local
