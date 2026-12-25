@@ -3,6 +3,7 @@ import { recordActivity } from "../../jobs/queues.js";
 import { routeParam } from "../../lib/route-param.js";
 import { requirePermission } from "../../middleware/require-permission.js";
 import { broadcastToBoard } from "../../realtime/realtime.js";
+import { commentsRouter } from "../comments/comments.routes.js";
 import { createTaskSchema, moveTaskSchema, updateTaskSchema } from "./tasks.schemas.js";
 import * as tasksService from "./tasks.service.js";
 
@@ -75,3 +76,5 @@ tasksRouter.delete("/:taskId", requirePermission("task:delete"), async (req, res
   broadcastToBoard(req, "task:deleted", { boardId, taskId });
   recordActivity({ ...where(req), type: "task.deleted", taskTitle: title });
 });
+
+tasksRouter.use("/:taskId/comments", commentsRouter);

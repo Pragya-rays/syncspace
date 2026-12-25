@@ -5,7 +5,7 @@ import { byPosition, taskSelect } from "../boards/boards.selects.js";
 import type { CreateTaskInput, MoveTaskInput, UpdateTaskInput } from "./tasks.schemas.js";
 
 // The nested where is the tenant check.
-async function findTask(workspaceId: string, boardId: string, taskId: string) {
+export async function findTask(workspaceId: string, boardId: string, taskId: string) {
   const task = await prisma.task.findFirst({
     where: { id: taskId, column: { boardId, board: { workspaceId } } },
     // The "before" values, so the activity feed can say what changed.

@@ -104,6 +104,8 @@ Full schema: [`apps/server/prisma/schema.prisma`](apps/server/prisma/schema.pris
 | `POST` | `.../boards/:boardId/tasks` | owner, admin, member | Add a card `{ columnId, title, ... }` |
 | `PATCH` / `DELETE` | `.../boards/:boardId/tasks/:taskId` | owner, admin, member | Edit / delete a card |
 | `POST` | `.../boards/:boardId/tasks/:taskId/move` | owner, admin, member | Move `{ columnId, afterId }` |
+| `GET` | `.../boards/:boardId/tasks/:taskId/comments` | any member | Comments on a card, newest first, 30 per page (`?before=` for older ones) |
+| `POST` | `.../boards/:boardId/tasks/:taskId/comments` | owner, admin, member | Add a comment `{ body }` |
 | `GET` | `/api/workspaces/:id/activity` | any member | The workspace's activity feed |
 | `GET` | `/api/notifications` | logged in | Your notifications and unread count |
 | `POST` | `/api/notifications/read` | logged in | Mark notifications read |

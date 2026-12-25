@@ -21,6 +21,7 @@ export const PERMISSIONS = {
   "task:create": ["OWNER", "ADMIN", "MEMBER"],
   "task:update": ["OWNER", "ADMIN", "MEMBER"], // includes moving a card
   "task:delete": ["OWNER", "ADMIN", "MEMBER"],
+  "comment:create": ["OWNER", "ADMIN", "MEMBER"],
 } satisfies Record<string, Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;
