@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { recordActivity } from "../../jobs/queues.js";
 import { routeParam } from "../../lib/route-param.js";
 import { requirePermission } from "../../middleware/require-permission.js";
 import { broadcastToBoard } from "../../realtime/realtime.js";
@@ -25,7 +26,7 @@ commentsRouter.post("/", requirePermission("comment:create"), async (req, res) =
   const input = commentSchema.parse(req.body);
   const boardId = routeParam(req, "boardId");
   const taskId = routeParam(req, "taskId");
-  const comment = await commentsService.createComment(
+  const { comment, task } = await commentsService.createComment(
     req.membership!.workspaceId,
     boardId,
     taskId,
@@ -34,6 +35,16 @@ commentsRouter.post("/", requirePermission("comment:create"), async (req, res) =
   );
   res.status(201).json({ comment });
   broadcastToBoard(req, "comment:created", { boardId, taskId, comment });
+  // Edits and deletes stay out of the feed.
+  recordActivity({
+    type: "task.commented",
+    workspaceId: req.membership!.workspaceId,
+    boardId,
+    actorId: req.userId!,
+    taskId,
+    taskTitle: task.title,
+    assigneeId: task.assigneeId,
+  });
 });
 
 // Same permission as adding, so someone demoted to viewer can't change old comments either.

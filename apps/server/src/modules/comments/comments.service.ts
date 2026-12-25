@@ -35,11 +35,12 @@ export async function createComment(
   authorId: string,
   input: CommentInput,
 ) {
-  await findTask(workspaceId, boardId, taskId);
-  return prisma.comment.create({
+  const task = await findTask(workspaceId, boardId, taskId);
+  const comment = await prisma.comment.create({
     data: { body: input.body, taskId, authorId },
     select: commentSelect,
   });
+  return { comment, task };
 }
 
 // The nested where is the tenant check. Whoever can see the card can see the comment,

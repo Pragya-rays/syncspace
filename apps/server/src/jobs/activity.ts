@@ -1,5 +1,5 @@
-// Turns "something happened" into a row in the activity feed and, for assignments, a
-// notification, an email and a live message to the person assigned.
+// Turns "something happened" into a row in the activity feed and, for assignments and
+// comments, a notification and a live message to the card's assignee. Assignments are also emailed.
 import type { Job } from "bullmq";
 import { env } from "../config/env.js";
 import { Prisma } from "../generated/prisma/client.js";
@@ -17,6 +17,8 @@ export type ActivityJob =
   | (OnTask & { type: "task.created"; columnId: string })
   | (OnTask & { type: "task.moved"; fromColumnId: string; toColumnId: string })
   | (OnTask & { type: "task.assigned"; assigneeId: string })
+  // assigneeId: who had the card when the comment was added, if anyone.
+  | (OnTask & { type: "task.commented"; assigneeId: string | null })
   | (Base & { type: "task.deleted"; boardId: string; taskTitle: string })
   | (Base & { type: "board.created"; boardId: string; boardName: string })
   | (Base & { type: "member.joined"; role: string });
@@ -42,6 +44,9 @@ async function payloadFor(job: ActivityJob): Promise<Prisma.InputJsonObject> {
       const assignee = await prisma.user.findUnique({ where: { id: job.assigneeId }, select: { name: true } });
       return { taskId: job.taskId, taskTitle: job.taskTitle, assigneeId: job.assigneeId, assigneeName: assignee?.name ?? "someone" };
     }
+    // Not the comment's text: it would stay in the feed after the comment is deleted.
+    case "task.commented":
+      return { taskId: job.taskId, taskTitle: job.taskTitle };
     case "task.deleted":
       return { taskTitle: job.taskTitle };
     case "board.created":
@@ -59,8 +64,7 @@ export async function processActivity(job: Job<ActivityJob>) {
   if (await prisma.activity.findUnique({ where: { id: activityId }, select: { id: true } })) return;
 
   const payload = await payloadFor(data);
-  // Assigning yourself isn't news to you.
-  const notify = data.type === "task.assigned" && data.assigneeId !== data.actorId ? data : null;
+  const notify = await toNotify(data);
   const notifyPayload = notify ? await notificationPayload(notify) : null;
 
   try {
@@ -102,9 +106,26 @@ export async function processActivity(job: Job<ActivityJob>) {
   }
 }
 
-type Assigned = Extract<ActivityJob, { type: "task.assigned" }>;
+type Notifying = Extract<ActivityJob, { type: "task.assigned" | "task.commented" }> & { assigneeId: string };
 
-async function notificationPayload(job: Assigned): Promise<Prisma.InputJsonObject> {
+/** The job, if its assignee should hear about it. */
+async function toNotify(job: ActivityJob): Promise<Notifying | null> {
+  if (job.type !== "task.assigned" && job.type !== "task.commented") return null;
+  const { assigneeId } = job;
+  // What you do yourself isn't news to you.
+  if (!assigneeId || assigneeId === job.actorId) return null;
+  if (job.type === "task.commented") {
+    // Cards stay assigned to people who were removed from the workspace; don't tell them.
+    const membership = await prisma.membership.findUnique({
+      where: { userId_workspaceId: { userId: assigneeId, workspaceId: job.workspaceId } },
+      select: { id: true },
+    });
+    if (!membership) return null;
+  }
+  return { ...job, assigneeId };
+}
+
+async function notificationPayload(job: Notifying): Promise<Prisma.InputJsonObject> {
   const [actor, board] = await Promise.all([
     prisma.user.findUnique({ where: { id: job.actorId }, select: { name: true } }),
     prisma.board.findUnique({ where: { id: job.boardId }, select: { name: true, workspace: { select: { name: true } } } }),
@@ -121,7 +142,7 @@ async function notificationPayload(job: Assigned): Promise<Prisma.InputJsonObjec
 }
 
 async function deliverNotification(
-  job: Assigned,
+  job: Notifying,
   notification: { id: string; type: string; payload: Prisma.JsonValue; readAt: Date | null; createdAt: Date },
 ) {
   const live: LiveNotification = {
@@ -130,6 +151,9 @@ async function deliverNotification(
     createdAt: notification.createdAt.toISOString(),
   };
   sendToUser(job.assigneeId, live);
+
+  // A busy card would fill the inbox, so comments only show in the app.
+  if (job.type === "task.commented") return;
 
   const assignee = await prisma.user.findUnique({ where: { id: job.assigneeId }, select: { email: true } });
   if (!assignee) return;

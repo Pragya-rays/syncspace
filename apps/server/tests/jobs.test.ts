@@ -47,6 +47,11 @@ async function addCard(user: TestUser, title: string, extra: Record<string, unkn
   return res.body.task.id as string;
 }
 
+async function addComment(user: TestUser, taskId: string, body = "Looks good") {
+  const res = await user.agent.post(`${boardUrl()}/tasks/${taskId}/comments`).send({ body }).expect(201);
+  return res.body.comment.id as string;
+}
+
 /** The feed as "type: detail" lines, newest first, after the queued jobs have run. */
 async function feed(user: TestUser = owner, query = ""): Promise<string[]> {
   await waitForJobs();
@@ -57,6 +62,7 @@ async function feed(user: TestUser = owner, query = ""): Promise<string[]> {
       "task.created": () => `${p.taskTitle} in ${p.column}`,
       "task.moved": () => `${p.taskTitle} ${p.fromColumn} → ${p.toColumn}`,
       "task.assigned": () => `${p.taskTitle} to ${p.assigneeName}`,
+      "task.commented": () => p.taskTitle,
       "task.deleted": () => p.taskTitle,
       "board.created": () => p.boardName,
       "member.joined": () => p.role,
@@ -93,6 +99,22 @@ describe("activity feed", () => {
       "Olivia task.created: A in To Do",
       "Olivia board.created: Sprint",
     ]);
+  });
+
+  it("records a new comment without its text, and skips edits and deletes", async () => {
+    const id = await addCard(owner, "Write spec");
+    const commentId = await addComment(member, id, "Secret plan");
+    const url = `${boardUrl()}/tasks/${id}/comments/${commentId}`;
+    await member.agent.patch(url).send({ body: "New plan" }).expect(200);
+    await member.agent.delete(url).expect(204);
+
+    expect(await feed(owner, `?boardId=${boardId}`)).toEqual([
+      "Maya task.commented: Write spec",
+      "Olivia task.created: Write spec in To Do",
+      "Olivia board.created: Sprint",
+    ]);
+    const entry = await prisma.activity.findFirstOrThrow({ where: { type: "task.commented" } });
+    expect(entry.payload).toEqual({ taskId: id, taskTitle: "Write spec" });
   });
 
   it("is only visible to members of the workspace", async () => {
@@ -181,6 +203,36 @@ describe("notifications", () => {
     await waitForJobs();
     expect((await member.agent.get("/api/notifications").expect(200)).body.unreadCount).toBe(0);
     expect(outbox).toHaveLength(0);
+  });
+
+  it("a comment notifies the card's assignee in the app, without an email", async () => {
+    const id = await addCard(member, "Fix login", { assigneeId: member.user.id });
+    await addComment(owner, id);
+    await waitForJobs();
+
+    const res = await member.agent.get("/api/notifications").expect(200);
+    expect(res.body.notifications).toHaveLength(1);
+    expect(res.body.notifications[0]).toMatchObject({
+      type: "task.commented",
+      readAt: null,
+      payload: { taskId: id, taskTitle: "Fix login", actorName: "Olivia", boardName: "Sprint", boardId },
+    });
+    expect(outbox).toHaveLength(0);
+  });
+
+  it("a comment notifies nobody if it's on your own card or an unassigned one", async () => {
+    await addComment(member, await addCard(member, "Mine", { assigneeId: member.user.id }));
+    await addComment(member, await addCard(owner, "Nobody's"));
+    await waitForJobs();
+    expect(await prisma.notification.count()).toBe(0);
+  });
+
+  it("a comment doesn't notify an assignee who was removed from the workspace", async () => {
+    const id = await addCard(member, "Left behind", { assigneeId: member.user.id });
+    await owner.agent.delete(`/api/workspaces/${workspaceId}/members/${member.user.id}`).expect(204);
+    await addComment(owner, id);
+    expect(await feed(owner)).toContain("Olivia task.commented: Left behind");
+    expect(await prisma.notification.count()).toBe(0);
   });
 
   it("marks some or all as read, only your own", async () => {
