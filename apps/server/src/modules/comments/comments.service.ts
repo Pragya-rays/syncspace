@@ -1,8 +1,9 @@
 import type { Prisma } from "../../generated/prisma/client.js";
+import { HttpError } from "../../lib/http-error.js";
 import { prisma } from "../../lib/prisma.js";
 import { PAGE_SIZE } from "../activity/activity.schemas.js";
 import { findTask } from "../tasks/tasks.service.js";
-import type { CreateCommentInput } from "./comments.schemas.js";
+import type { CommentInput } from "./comments.schemas.js";
 
 const commentSelect = {
   id: true,
@@ -32,11 +33,55 @@ export async function createComment(
   boardId: string,
   taskId: string,
   authorId: string,
-  input: CreateCommentInput,
+  input: CommentInput,
 ) {
   await findTask(workspaceId, boardId, taskId);
   return prisma.comment.create({
     data: { body: input.body, taskId, authorId },
     select: commentSelect,
   });
+}
+
+// The nested where is the tenant check. Whoever can see the card can see the comment,
+// so someone else's comment is a 403, not a 404.
+async function assertOwnComment(
+  workspaceId: string,
+  boardId: string,
+  taskId: string,
+  commentId: string,
+  userId: string,
+) {
+  const comment = await prisma.comment.findFirst({
+    where: { id: commentId, taskId, task: { column: { boardId, board: { workspaceId } } } },
+    select: { authorId: true },
+  });
+  if (!comment) throw new HttpError(404, "Comment not found");
+  if (comment.authorId !== userId) throw new HttpError(403, "You can only change your own comments");
+}
+
+export async function updateComment(
+  workspaceId: string,
+  boardId: string,
+  taskId: string,
+  commentId: string,
+  userId: string,
+  input: CommentInput,
+) {
+  await assertOwnComment(workspaceId, boardId, taskId, commentId, userId);
+  return prisma.comment.update({
+    where: { id: commentId },
+    data: { body: input.body },
+    select: commentSelect,
+  });
+}
+
+export async function deleteComment(
+  workspaceId: string,
+  boardId: string,
+  taskId: string,
+  commentId: string,
+  userId: string,
+) {
+  await assertOwnComment(workspaceId, boardId, taskId, commentId, userId);
+  await prisma.comment.delete({ where: { id: commentId } });
 }

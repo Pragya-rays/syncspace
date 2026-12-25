@@ -73,6 +73,50 @@ describe("listing comments", () => {
   });
 });
 
+describe("changing a comment", () => {
+  let commentUrl: string;
+
+  beforeEach(async () => {
+    const res = await member.agent.post(commentsUrl()).send({ body: "Frist" }).expect(201);
+    commentUrl = `${commentsUrl()}/${res.body.comment.id}`;
+  });
+
+  it("lets the author edit it", async () => {
+    const res = await member.agent.patch(commentUrl).send({ body: " First " }).expect(200);
+    expect(res.body.comment).toMatchObject({ body: "First", author: { id: member.user.id } });
+    await member.agent.patch(commentUrl).send({ body: " " }).expect(400);
+  });
+
+  it("lets the author delete it", async () => {
+    await member.agent.delete(commentUrl).expect(204);
+    expect((await member.agent.get(commentsUrl()).expect(200)).body.comments).toEqual([]);
+    await member.agent.delete(commentUrl).expect(404);
+  });
+
+  it("is refused for everyone else, even the owner", async () => {
+    await owner.agent.patch(commentUrl).send({ body: "Changed" }).expect(403);
+    await owner.agent.delete(commentUrl).expect(403);
+    const { comments } = (await owner.agent.get(commentsUrl()).expect(200)).body;
+    expect(comments.map((c: { body: string }) => c.body)).toEqual(["Frist"]);
+  });
+
+  it("is refused for an author who is now a viewer", async () => {
+    await owner.agent
+      .patch(`/api/workspaces/${workspaceId}/members/${member.user.id}`)
+      .send({ role: "VIEWER" })
+      .expect(200);
+    await member.agent.patch(commentUrl).send({ body: "Changed" }).expect(403);
+    await member.agent.delete(commentUrl).expect(403);
+  });
+
+  it("only works through the card's own workspace", async () => {
+    const otherWorkspace = await createWorkspace(member, "Other");
+    const wrongUrl = commentUrl.replace(workspaceId, otherWorkspace);
+    await member.agent.patch(wrongUrl).send({ body: "Changed" }).expect(404);
+    await member.agent.delete(wrongUrl).expect(404);
+  });
+});
+
 describe("tenant isolation", () => {
   it("hides a card's comments from other workspaces and boards", async () => {
     const outsider = await signUp("Mallory");
