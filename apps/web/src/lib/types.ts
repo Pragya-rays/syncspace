@@ -16,7 +16,8 @@ export type Permission =
   | "column:manage"
   | "task:create"
   | "task:update"
-  | "task:delete";
+  | "task:delete"
+  | "comment:create";
 
 export type User = {
   id: string;
@@ -96,8 +97,19 @@ export type BoardDetail = Board & {
   columns: Column[]; // already in board order
 };
 
-/** Only kind so far: someone assigned you a card. Names are saved when it happens. */
-export type AssignedPayload = {
+/** On a card, newest first. */
+export type Comment = {
+  id: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  author: { id: string; name: string; avatarUrl: string | null };
+};
+
+export type CommentPage = { comments: Comment[]; nextBefore: string | null };
+
+/** The card it's about. Names are saved when it happens. */
+export type NotificationPayload = {
   taskId: string;
   taskTitle: string;
   boardId: string;
@@ -109,8 +121,8 @@ export type AssignedPayload = {
 
 export type AppNotification = {
   id: string;
-  type: string;
-  payload: AssignedPayload;
+  type: "task.assigned" | "task.commented";
+  payload: NotificationPayload;
   readAt: string | null;
   createdAt: string;
 };
@@ -129,6 +141,7 @@ export type ActivityEntry = ActivityBase &
     | { type: "task.created"; payload: { taskId: string; taskTitle: string; column: string } }
     | { type: "task.moved"; payload: { taskId: string; taskTitle: string; fromColumn: string; toColumn: string } }
     | { type: "task.assigned"; payload: { taskId: string; taskTitle: string; assigneeId: string; assigneeName: string } }
+    | { type: "task.commented"; payload: { taskId: string; taskTitle: string } }
     | { type: "task.deleted"; payload: { taskTitle: string } }
     | { type: "board.created"; payload: { boardName: string } }
     | { type: "member.joined"; payload: { role: Role } }

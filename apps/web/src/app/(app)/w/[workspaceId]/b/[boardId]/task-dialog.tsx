@@ -11,6 +11,7 @@ import { formatDueDate, toDateInputValue } from "@/lib/format";
 import type { Member, Priority, Task } from "@/lib/types";
 import { type TaskInput, useDeleteTask, useUpdateTask } from "@/queries/board";
 import { PRIORITY_LABEL, PriorityBadge } from "./task-card";
+import { TaskComments } from "./task-comments";
 
 type Ids = { workspaceId: string; boardId: string };
 
@@ -22,6 +23,7 @@ export function TaskDialog({
   members,
   canEdit,
   canDelete,
+  canComment,
   onClose,
 }: {
   ids: Ids;
@@ -30,6 +32,7 @@ export function TaskDialog({
   members: Member[];
   canEdit: boolean;
   canDelete: boolean;
+  canComment: boolean;
   onClose: () => void;
 }) {
   // Kept separately: opening the confirmation closes the card dialog, which clears `task`.
@@ -138,6 +141,7 @@ export function TaskDialog({
         ) : task ? (
           <ReadOnlyTask task={task} onClose={onClose} />
         ) : null}
+        {task ? <TaskComments key={task.id} ids={{ ...ids, taskId: task.id }} canComment={canComment} /> : null}
       </Modal>
 
       <ConfirmDialog

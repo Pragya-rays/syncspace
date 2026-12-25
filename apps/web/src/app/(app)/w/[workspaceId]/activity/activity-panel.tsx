@@ -134,6 +134,8 @@ function describe(entry: ActivityEntry): ReactNode {
           {entry.payload.assigneeId === entry.actor.id ? "themselves" : entry.payload.assigneeName}
         </>
       );
+    case "task.commented":
+      return <>commented on {quoted(entry.payload.taskTitle)}</>;
     case "task.deleted":
       return <>deleted {quoted(entry.payload.taskTitle)}</>;
     case "board.created":

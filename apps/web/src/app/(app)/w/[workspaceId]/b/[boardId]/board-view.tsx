@@ -311,6 +311,7 @@ function Board({ ids, board, workspace }: { ids: Ids; board: BoardDetail; worksp
         members={members.data ?? []}
         canEdit={permissions.canMoveTasks}
         canDelete={can(workspace, "task:delete")}
+        canComment={can(workspace, "comment:create")}
         onClose={() => setOpenTaskId(null)}
       />
     </section>

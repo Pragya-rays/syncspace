@@ -166,7 +166,7 @@ function Row({ notification, onOpen }: { notification: AppNotification; onOpen: 
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className={cn("break-words", unread ? "body-5" : "body-6 text-fg-subtle")}>
           {unread ? <span className="sr-only">Unread: </span> : null}
-          {p.actorName} assigned you &ldquo;{p.taskTitle}&rdquo;
+          {p.actorName} {notification.type === "task.commented" ? "commented on" : "assigned you"} &ldquo;{p.taskTitle}&rdquo;
         </span>
         <span className="truncate caption-5 text-fg-subtle">
           {p.boardName} · {p.workspaceName} ·{" "}
