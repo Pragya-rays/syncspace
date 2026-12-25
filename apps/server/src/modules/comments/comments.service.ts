@@ -5,7 +5,7 @@ import { PAGE_SIZE } from "../activity/activity.schemas.js";
 import { findTask } from "../tasks/tasks.service.js";
 import type { CommentInput } from "./comments.schemas.js";
 
-const commentSelect = {
+export const commentSelect = {
   id: true,
   body: true,
   createdAt: true,

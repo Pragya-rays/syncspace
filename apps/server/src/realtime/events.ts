@@ -1,9 +1,11 @@
 // Every message the server and browser send each other, typed in one place.
 import type { Prisma } from "../generated/prisma/client.js";
 import type { columnSelect, taskSelect } from "../modules/boards/boards.selects.js";
+import type { commentSelect } from "../modules/comments/comments.service.js";
 
 type Task = Prisma.TaskGetPayload<{ select: typeof taskSelect }>;
 type Column = Prisma.ColumnGetPayload<{ select: typeof columnSelect }>;
+type Comment = Prisma.CommentGetPayload<{ select: typeof commentSelect }>;
 
 // `renumbered`: the server respaced the other cards (or columns) too, so reload the board.
 export type BoardEvents = {
@@ -15,6 +17,9 @@ export type BoardEvents = {
   "column:updated": { boardId: string; column: Column };
   "column:moved": { boardId: string; column: Column; renumbered: boolean };
   "column:deleted": { boardId: string; columnId: string };
+  "comment:created": { boardId: string; taskId: string; comment: Comment };
+  "comment:updated": { boardId: string; taskId: string; comment: Comment };
+  "comment:deleted": { boardId: string; taskId: string; commentId: string };
 };
 
 export type ServerToClientEvents = {

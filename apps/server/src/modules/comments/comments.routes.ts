@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { routeParam } from "../../lib/route-param.js";
 import { requirePermission } from "../../middleware/require-permission.js";
+import { broadcastToBoard } from "../../realtime/realtime.js";
 import { pageQuerySchema } from "../activity/activity.schemas.js";
 import { commentSchema } from "./comments.schemas.js";
 import * as commentsService from "./comments.service.js";
@@ -22,37 +23,41 @@ commentsRouter.get("/", requirePermission("board:read"), async (req, res) => {
 
 commentsRouter.post("/", requirePermission("comment:create"), async (req, res) => {
   const input = commentSchema.parse(req.body);
+  const boardId = routeParam(req, "boardId");
+  const taskId = routeParam(req, "taskId");
   const comment = await commentsService.createComment(
     req.membership!.workspaceId,
-    routeParam(req, "boardId"),
-    routeParam(req, "taskId"),
+    boardId,
+    taskId,
     req.userId!,
     input,
   );
   res.status(201).json({ comment });
+  broadcastToBoard(req, "comment:created", { boardId, taskId, comment });
 });
 
 // Same permission as adding, so someone demoted to viewer can't change old comments either.
 commentsRouter.patch("/:commentId", requirePermission("comment:create"), async (req, res) => {
   const input = commentSchema.parse(req.body);
+  const boardId = routeParam(req, "boardId");
+  const taskId = routeParam(req, "taskId");
   const comment = await commentsService.updateComment(
     req.membership!.workspaceId,
-    routeParam(req, "boardId"),
-    routeParam(req, "taskId"),
+    boardId,
+    taskId,
     routeParam(req, "commentId"),
     req.userId!,
     input,
   );
   res.json({ comment });
+  broadcastToBoard(req, "comment:updated", { boardId, taskId, comment });
 });
 
 commentsRouter.delete("/:commentId", requirePermission("comment:create"), async (req, res) => {
-  await commentsService.deleteComment(
-    req.membership!.workspaceId,
-    routeParam(req, "boardId"),
-    routeParam(req, "taskId"),
-    routeParam(req, "commentId"),
-    req.userId!,
-  );
+  const boardId = routeParam(req, "boardId");
+  const taskId = routeParam(req, "taskId");
+  const commentId = routeParam(req, "commentId");
+  await commentsService.deleteComment(req.membership!.workspaceId, boardId, taskId, commentId, req.userId!);
   res.status(204).end();
+  broadcastToBoard(req, "comment:deleted", { boardId, taskId, commentId });
 });

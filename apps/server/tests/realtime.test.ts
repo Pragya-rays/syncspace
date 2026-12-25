@@ -216,6 +216,37 @@ describe("live board updates", () => {
     await quiet;
   });
 
+  it("sends new, edited and deleted comments to the others, but not back to the author's tab", async () => {
+    const ownerTab = await connectAs(owner);
+    const memberTab = await connectAs(member);
+    await join(ownerTab, boardId);
+    await join(memberTab, boardId);
+    const taskId = (await owner.agent.post(tasksUrl()).send({ columnId: columnIds[0], title: "Draft" }).expect(201)).body
+      .task.id;
+    const commentsUrl = `${tasksUrl()}/${taskId}/comments`;
+    const sender = ["x-socket-id", ownerTab.id!] as const;
+
+    const created = next(memberTab, "comment:created");
+    const notEchoed = nothing(ownerTab, "comment:created");
+    const { comment } = (await owner.agent.post(commentsUrl).set(...sender).send({ body: "Frist" }).expect(201)).body;
+    // The same comment the REST API returned, so no email either.
+    expect(await created).toEqual({ boardId, taskId, comment });
+    await notEchoed;
+
+    const updated = next(memberTab, "comment:updated");
+    await owner.agent.patch(`${commentsUrl}/${comment.id}`).set(...sender).send({ body: "First" }).expect(200);
+    expect(await updated).toMatchObject({ boardId, taskId, comment: { id: comment.id, body: "First" } });
+
+    // A refused change isn't announced.
+    const quiet = nothing(memberTab, "comment:deleted");
+    await member.agent.delete(`${commentsUrl}/${comment.id}`).expect(403);
+    await quiet;
+
+    const deleted = next(memberTab, "comment:deleted");
+    await owner.agent.delete(`${commentsUrl}/${comment.id}`).set(...sender).expect(204);
+    expect(await deleted).toEqual({ boardId, taskId, commentId: comment.id });
+  });
+
   it("a removed member is cut off at once and told why", async () => {
     const memberTab = await connectAs(member);
     await join(memberTab, boardId);
